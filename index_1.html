@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Room Logic — Systèmes Spatiaux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #F7F5F0;   /* fond principal : blanc chaud */
+  --white: #1A1A1A;   /* texte principal : quasi-noir */
+  --warm:  #EDEAE3;   /* fond secondaire */
+  --grid:  rgba(0,0,0,0.055);  /* lignes grille grises */
+  --c1: #6B8F71;   /* vert sauge */
+  --c2: #2D5F8A;   /* blueprint blue */
+  --c3: #4A8C6F;   /* sage */
+  --c4: #E07B4A;   /* ochre */
+  --c5: #7B3FA0;   /* violet */
+  --mono: 'DM Mono', monospace;
+  --sans: 'Syne', sans-serif;
+  --serif: 'Instrument Serif', serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--sans);
+  overflow-x: hidden;
+}
+
+
+/* ── Grid background ── */
+.grid-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 60px 60px;
+}
+
+/* ── Nav ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 40px;
+  border-bottom: 1px solid rgba(0,0,0,0.07);
+  backdrop-filter: blur(12px);
+  background: rgba(247,245,240,0.85);
+}
+.nav-logo {
+  font-family: var(--sans); font-size: 15px; font-weight: 700;
+  letter-spacing: 0.15em; text-transform: uppercase; color: var(--white);
+  text-decoration: none;
+}
+.nav-logo span { color: var(--c1); }
+.nav-links { display: flex; gap: 24px; list-style: none; }
+.nav-links a {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+  color: rgba(26,26,26,0.45); text-decoration: none;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--white); }
+.nav-cta {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
+  padding: 10px 22px; background: var(--c1); color: var(--white);
+  text-decoration: none; text-transform: uppercase;
+  transition: background 0.2s, transform 0.2s;
+}
+.nav-cta:hover { background: #4e6e54; transform: translateY(-1px); }
+
+/* ── Hero ── */
+#hero {
+  position: relative; z-index: 1;
+  min-height: 100vh; display: flex; flex-direction: column;
+  justify-content: flex-end; padding: 120px 40px 60px;
+  overflow: hidden;
+}
+
+.hero-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em;
+  color: var(--c1); text-transform: uppercase; margin-bottom: 28px;
+  display: flex; align-items: center; gap: 12px;
+}
+.hero-tag::before {
+  content: ''; display: block; width: 32px; height: 1px; background: var(--c1);
+}
+
+.hero-title {
+  font-family: var(--sans); font-size: clamp(42px, 6vw, 88px);
+  font-weight: 800; line-height: 0.92; letter-spacing: -0.04em;
+  text-transform: uppercase; margin-bottom: 0;
+  word-break: keep-all; white-space: nowrap;
+}
+.hero-title .line { display: block; overflow: hidden; }
+.hero-title .line span { display: block; animation: slideUp 1.3s cubic-bezier(0.25,1,0.5,1) both; }
+.hero-title .line:nth-child(2) span { animation-delay: 0.1s; }
+.hero-title .line:nth-child(3) span { animation-delay: 0.2s; }
+
+.hero-title .accent { color: var(--c1); font-style: italic; font-family: var(--serif); font-weight: 400; }
+
+@keyframes slideUp {
+  from { transform: translateY(110%); }
+  to   { transform: translateY(0); }
+}
+
+.hero-bottom {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-top: 60px; gap: 40px; flex-wrap: wrap;
+}
+.hero-desc {
+  font-family: var(--mono); font-size: 13px; line-height: 1.8;
+  color: rgba(26,26,26,0.55); max-width: 380px;
+  animation: fadeIn 1.4s 0.6s both;
+}
+.hero-actions {
+  display: flex; gap: 14px; align-items: center;
+  animation: fadeIn 1.4s 0.9s both;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.btn-primary {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em;
+  padding: 16px 32px; background: var(--white); color: var(--black);
+  text-decoration: none; text-transform: uppercase; font-weight: 500;
+  transition: background 0.2s, transform 0.2s;
+  display: inline-block;
+}
+.btn-primary:hover { background: var(--warm); transform: translateY(-2px); }
+.btn-ghost {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em;
+  padding: 16px 32px; border: 1px solid rgba(26,26,26,0.2);
+  color: var(--white); text-decoration: none; text-transform: uppercase;
+  transition: border-color 0.2s, transform 0.2s;
+  display: inline-block;
+}
+.btn-ghost:hover { border-color: var(--white); transform: translateY(-2px); }
+
+/* Hero architectural shapes */
+.hero-shapes { position: absolute; top: 80px; right: 0; width: 55%; height: 100%; pointer-events: none; }
+.shape-frame {
+  position: absolute; border: 1px solid;
+  animation: fadeIn 1.6s 0.4s both;
+}
+.sf1 { width: 60%; height: 70%; top: 8%; right: 5%; border-color: rgba(107,143,113,0.18); }
+.sf2 { width: 45%; height: 50%; top: 20%; right: 15%; border-color: rgba(45,95,138,0.2); }
+.sf3 { width: 25%; height: 30%; top: 35%; right: 28%; border-color: rgba(0,0,0,0.07); }
+.color-block {
+  position: absolute; animation: fadeIn 1.6s 0.6s both;
+}
+.cb1 { width: 4px; height: 140px; top: 12%; right: 42%; background: var(--c1); }
+.cb2 { width: 80px; height: 4px; bottom: 28%; right: 8%; background: var(--c2); }
+.cb3 { width: 40px; height: 40px; top: 55%; right: 35%; background: var(--c4); opacity: 0.6; }
+.coord-label {
+  position: absolute; font-family: var(--mono); font-size: 9px;
+  color: rgba(26,26,26,0.2); letter-spacing: 0.1em;
+  animation: fadeIn 1.8s 1s both;
+}
+.cl1 { top: 10%; right: 6%; }
+.cl2 { bottom: 26%; right: 9%; }
+.cl3 { top: 53%; right: 36%; }
+
+/* ── Section base ── */
+section { position: relative; z-index: 1; }
+.section-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em;
+  color: rgba(26,26,26,0.3); text-transform: uppercase;
+  display: flex; align-items: center; gap: 10px; margin-bottom: 60px;
+}
+.section-label::after {
+  content: ''; flex: 1; height: 1px; background: rgba(0,0,0,0.08);
+}
+
+/* ── Problem ── */
+#problem {
+  padding: 120px 40px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center;
+}
+.problem-left h2 {
+  font-family: var(--sans); font-size: clamp(36px, 4vw, 60px);
+  font-weight: 700; line-height: 1.05; letter-spacing: -0.02em;
+  text-transform: uppercase; margin-bottom: 32px;
+}
+.problem-left h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--c2); }
+
+.problem-stats {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+  margin-top: 48px;
+}
+.pstat {
+  padding: 24px; background: rgba(0,0,0,0.03);
+  border: 1px solid rgba(0,0,0,0.07);
+  transition: background 0.5s, border-color 0.5s;
+}
+.pstat:hover { background: rgba(0,0,0,0.06); border-color: rgba(0,0,0,0.12); }
+.pstat-num {
+  font-family: var(--sans); font-size: 40px; font-weight: 800;
+  line-height: 1; margin-bottom: 6px;
+}
+.pstat-label { font-family: var(--mono); font-size: 10px; color: rgba(26,26,26,0.4); letter-spacing: 0.08em; }
+
+.problem-right { display: flex; flex-direction: column; gap: 0; }
+.prob-item {
+  padding: 28px 0; border-bottom: 1px solid rgba(0,0,0,0.07);
+  display: flex; gap: 24px; align-items: flex-start;
+  transition: padding-left 0.3s;
+}
+.prob-item:hover { padding-left: 12px; }
+.prob-num { font-family: var(--mono); font-size: 10px; color: var(--c1); flex-shrink: 0; margin-top: 4px; }
+.prob-text h4 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.prob-text p { font-family: var(--mono); font-size: 11px; color: rgba(26,26,26,0.45); line-height: 1.7; }
+
+/* ── Concept strip ── */
+#concept {
+  padding: 120px 60px;
+  background: var(--c1);
+  overflow: hidden; position: relative;
+}
+.concept-inner {
+  display: flex; gap: 80px; align-items: center; max-width: 1200px; margin: 0 auto;
+}
+.concept-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em;
+  color: rgba(26,26,26,0.6); text-transform: uppercase; writing-mode: vertical-rl;
+  transform: rotate(180deg); flex-shrink: 0;
+}
+.concept-quote {
+  font-family: var(--serif); font-size: clamp(32px, 4vw, 62px);
+  font-style: italic; line-height: 1.2; flex: 1;
+}
+.concept-quote strong { font-family: var(--sans); font-style: normal; font-size: 0.55em; font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; display: block; margin-top: 24px; color: rgba(26,26,26,0.55); }
+.concept-vs {
+  display: flex; flex-direction: column; gap: 22px; flex-shrink: 0; min-width: 300px;
+}
+.vs-row { display: flex; gap: 16px; align-items: center; }
+.vs-x {
+  font-family: var(--mono); font-size: 13px; color: rgba(26,26,26,0.4);
+  text-decoration: line-through; min-width: 130px;
+}
+.vs-arrow { color: rgba(26,26,26,0.4); flex-shrink: 0; font-size: 16px; }
+.vs-check {
+  font-family: var(--mono); font-size: 13px; color: rgba(26,26,26,0.85);
+  font-weight: 500;
+}
+
+/* ── Products ── */
+#products { padding: 120px 40px; }
+.products-header {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  margin-bottom: 60px; flex-wrap: wrap; gap: 20px;
+}
+.products-header h2 {
+  font-family: var(--sans); font-size: clamp(36px, 4vw, 56px);
+  font-weight: 800; letter-spacing: -0.02em; text-transform: uppercase; line-height: 1;
+}
+.products-header p {
+  font-family: var(--mono); font-size: 11px; color: rgba(26,26,26,0.4);
+  max-width: 260px; line-height: 1.7; text-align: right;
+}
+
+.products-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+.prod-card {
+  background: rgba(0,0,0,0.02); border: 1px solid rgba(0,0,0,0.08);
+  padding: 36px 32px; display: flex; flex-direction: column;
+  gap: 20px; transition: background 0.5s, transform 0.5s;
+  position: relative; overflow: hidden;
+}
+.prod-card::before {
+  content: ''; position: absolute; top: 0; left: 0;
+  width: 100%; height: 3px; transform: scaleX(0); transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.16,1,0.3,1);
+}
+.prod-card:hover::before { transform: scaleX(1); }
+.prod-card:hover { background: rgba(0,0,0,0.05); transform: translateY(-4px); }
+
+.prod-card:nth-child(1)::before { background: var(--c1); }
+.prod-card:nth-child(2)::before { background: var(--c2); }
+.prod-card:nth-child(3)::before { background: var(--c3); }
+.prod-card:nth-child(4)::before { background: var(--c4); }
+.prod-card:nth-child(5)::before { background: var(--c5); }
+.prod-card:nth-child(6)::before { background: var(--c1); }
+.prod-card.featured { background: var(--c2); border-color: var(--c2); }
+.prod-card.featured::before { background: var(--c4); }
+
+.prod-num { font-family: var(--mono); font-size: 10px; color: rgba(26,26,26,0.3); letter-spacing: 0.1em; }
+.prod-name { font-family: var(--sans); font-size: 18px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; flex: 1; }
+.prod-desc { font-family: var(--mono); font-size: 10px; line-height: 1.7; color: rgba(26,26,26,0.5); }
+.prod-card.featured .prod-desc { color: rgba(26,26,26,0.55); }
+.prod-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+.prod-price { font-family: var(--sans); font-size: 28px; font-weight: 800; }
+.prod-badge {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  padding: 4px 10px; border: 1px solid rgba(26,26,26,0.15);
+  text-transform: uppercase; color: rgba(26,26,26,0.5);
+}
+.prod-card.featured .prod-badge { border-color: var(--c4); color: var(--c4); }
+
+/* Membership card */
+.membership-card {
+  margin-top: 2px;
+  background: #1A1A1A; color: #F7F5F0;
+  padding: 48px; display: grid; grid-template-columns: 1fr auto;
+  gap: 40px; align-items: center;
+  border: none; transition: transform 0.3s;
+}
+.membership-card:hover { transform: scale(1.005); }
+.mem-left {}
+.mem-eyebrow {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.15em;
+  text-transform: uppercase; color: rgba(245,243,238,0.45); margin-bottom: 12px;
+}
+.mem-title {
+  font-family: var(--sans); font-size: 36px; font-weight: 800;
+  letter-spacing: -0.02em; text-transform: uppercase; color: #F7F5F0;
+  margin-bottom: 16px;
+}
+.mem-features {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px;
+}
+.mem-feat {
+  font-family: var(--mono); font-size: 10px; padding: 6px 12px;
+  background: rgba(255,255,255,0.07); color: rgba(245,243,238,0.7);
+  letter-spacing: 0.05em;
+}
+.mem-right { text-align: right; flex-shrink: 0; }
+.mem-price-big { font-family: var(--sans); font-size: 56px; font-weight: 800; line-height: 1; color: #F7F5F0; }
+.mem-price-sub { font-family: var(--mono); font-size: 11px; color: rgba(245,243,238,0.4); margin-bottom: 24px; }
+.btn-dark {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
+  padding: 14px 28px; background: var(--black); color: var(--white);
+  text-decoration: none; text-transform: uppercase; display: inline-block;
+  transition: background 0.2s, transform 0.2s;
+}
+.btn-dark:hover { background: #222; transform: translateY(-2px); }
+
+/* ── How it works ── */
+#how { padding: 120px 40px; background: rgba(0,0,0,0.02); }
+.how-grid {
+  display: grid; grid-template-columns: repeat(5,1fr); gap: 0; margin-top: 60px;
+}
+.how-step {
+  padding: 40px 28px; border-right: 1px solid rgba(255,255,255,0.15);
+  position: relative; transition: background 0.5s;
+}
+.how-step:last-child { border-right: none; }
+.how-step:hover { background: rgba(255,255,255,0.1); }
+.step-line {
+  position: absolute; top: 0; left: 28px; right: 28px;
+  height: 3px; transform: scaleX(0); transform-origin: left;
+  transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.how-step:hover .step-line { transform: scaleX(1); }
+.how-step:nth-child(1) .step-line { background: white; }
+.how-step:nth-child(2) .step-line { background: white; }
+.how-step:nth-child(3) .step-line { background: white; }
+.how-step:nth-child(4) .step-line { background: white; }
+.how-step:nth-child(5) .step-line { background: white; }
+
+.step-num {
+  font-family: var(--mono); font-size: 10px; color: rgba(255,255,255,0.4);
+  letter-spacing: 0.1em; margin-bottom: 20px;
+}
+.step-icon {
+  width: 40px; height: 40px; margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: center;
+}
+.step-icon svg { width: 100%; height: 100%; }
+.step-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 10px; color: white; }
+.step-desc { font-family: var(--mono); font-size: 10px; color: rgba(255,255,255,0.65); line-height: 1.7; }
+
+/* ── CTA ── */
+#cta {
+  padding: 120px 40px; text-align: center;
+  position: relative; overflow: hidden;
+}
+#cta::before {
+  content: 'ROOM LOGIC';
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  font-family: var(--sans); font-size: clamp(80px, 15vw, 220px);
+  font-weight: 800; letter-spacing: -0.04em; text-transform: uppercase;
+  color: rgba(0,0,0,0.04); pointer-events: none; white-space: nowrap;
+  z-index: 0;
+}
+.cta-inner { position: relative; z-index: 1; }
+.cta-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em;
+  color: var(--c1); text-transform: uppercase; margin-bottom: 24px;
+}
+#cta h2 {
+  font-family: var(--sans); font-size: clamp(40px, 6vw, 80px);
+  font-weight: 800; letter-spacing: -0.03em; text-transform: uppercase;
+  line-height: 0.95; margin-bottom: 32px;
+}
+#cta h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--c2); }
+.cta-sub {
+  font-family: var(--mono); font-size: 12px; color: rgba(26,26,26,0.45);
+  line-height: 1.8; max-width: 420px; margin: 0 auto 48px;
+}
+.cta-buttons { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+/* ── Footer ── */
+footer {
+  padding: 48px 40px; border-top: 1px solid rgba(0,0,0,0.08);
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;
+}
+.footer-logo { font-family: var(--sans); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.footer-logo span { color: var(--c1); }
+.footer-links { display: flex; gap: 28px; }
+.footer-links a {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+  color: rgba(26,26,26,0.35); text-decoration: none; transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--white); }
+.footer-copy { font-family: var(--mono); font-size: 10px; color: rgba(26,26,26,0.2); }
+
+/* ── Scroll reveal ── */
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity 1.2s cubic-bezier(0.25,1,0.5,1), transform 1.2s cubic-bezier(0.25,1,0.5,1); }
+.reveal.visible { opacity: 1; transform: none; }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  nav { padding: 16px 20px; }
+  .nav-links { display: none; }
+  #hero { padding: 100px 20px 48px; }
+  .hero-shapes { display: none; }
+  #problem { grid-template-columns: 1fr; padding: 80px 20px; gap: 48px; }
+  #concept { padding: 60px 20px; }
+  .concept-inner { flex-direction: column; }
+  .concept-tag { writing-mode: horizontal-tb; transform: none; }
+  .concept-vs { min-width: auto; }
+  #products { padding: 80px 20px; }
+  .products-grid { grid-template-columns: 1fr 1fr; }
+  .membership-card { grid-template-columns: 1fr; padding: 32px; }
+  .mem-right { text-align: left; }
+  .how-grid { grid-template-columns: 1fr 1fr; }
+  .how-step { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  #cta { padding: 80px 20px; }
+  footer { padding: 32px 20px; flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 600px) {
+  .products-grid { grid-template-columns: 1fr; }
+  .how-grid { grid-template-columns: 1fr; }
+  .problem-stats { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── Language switcher ── */
+.lang-switcher {
+  display: flex; gap: 6px; align-items: center; margin-left: 20px;
+}
+.lang-btn {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+  padding: 5px 9px; border: 0.5px solid rgba(26,26,26,0.18);
+  background: transparent; color: rgba(26,26,26,0.45);
+  cursor: pointer; transition: all 0.15s; text-transform: uppercase;
+}
+.lang-btn:hover { border-color: rgba(26,26,26,0.5); color: rgba(26,26,26,0.85); }
+.lang-btn.active {
+  background: #1A1A1A; color: #F7F5F0;
+  border-color: #1A1A1A;
+}
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+
+<!-- Welcome banner -->
+<div id="welcome-banner" style="position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:200;display:flex;align-items:center;gap:14px;background:#1A1A1A;color:#F7F5F0;padding:14px 22px;border-radius:100px;box-shadow:0 8px 40px rgba(0,0,0,0.18);font-family:'DM Mono',monospace;font-size:12px;letter-spacing:0.04em;opacity:0;transition:opacity 0.8s 1.5s, transform 0.8s 1.5s;pointer-events:none">
+  <div style="width:8px;height:8px;border-radius:50%;background:#6B8F71;animation:pulse 2s infinite"></div>
+  <span data-i18n="welcome_msg">Bienvenue — découvrez vos premiers systèmes spatiaux ↓</span>
+  <button onclick="document.getElementById('welcome-banner').style.opacity='0';document.getElementById('welcome-banner').style.pointerEvents='none'" style="background:rgba(255,255,255,0.1);border:none;color:#F7F5F0;cursor:pointer;font-size:14px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;pointer-events:all">×</button>
+</div>
+<style>
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.2)}}
+</style>
+
+<div class="grid-bg"></div>
+
+<!-- Nav -->
+<nav>
+  <a href="#" class="nav-logo">Room<span>.</span>Logic</a>
+  <ul class="nav-links">
+    <li><a href="#problem" data-i18n="nav_concept">Concept</a></li>
+    <li><a href="#products" data-i18n="nav_products">Produits</a></li>
+    <li><a href="#how" data-i18n="nav_method">Méthode</a></li>
+    <li><a href="#reviews" data-i18n="nav_reviews">Avis</a></li>
+    <li><a href="#contact" data-i18n="nav_contact">Contact</a></li>
+  </ul>
+  <a href="#products" class="nav-cta" data-i18n="nav_cta">Voir les systèmes</a>
+  <div class="lang-switcher">
+    <button class="lang-btn active" onclick="setLang('fr')">FR</button>
+    <button class="lang-btn" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" onclick="setLang('es')">ES</button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section id="hero">
+  <!-- Illustration 1 : Plan d'architecte épuré -->
+  <div class="hero-shapes" style="display:flex;align-items:center;justify-content:center;padding:30px 20px">
+    <svg viewBox="0 0 480 520" fill="none" xmlns="http://www.w3.org/2000/svg"
+      style="width:86%;max-width:460px;opacity:0;animation:fadeIn 1.4s 0.4s both">
+      <defs>
+        <marker id="arr-plan" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0 0 L7 3.5 L0 7 Z" fill="#6B8F71"/>
+        </marker>
+      </defs>
+
+      <!-- ░░ ZONE FILLS ░░ -->
+      <rect x="56" y="56" width="368" height="408" fill="white"/>
+      <!-- Chambre -->
+      <rect x="60" y="60" width="148" height="152" fill="rgba(74,140,111,0.06)"/>
+      <!-- SDB -->
+      <rect x="60" y="212" width="148" height="248" fill="rgba(107,143,113,0.04)"/>
+      <!-- Cuisine -->
+      <rect x="208" y="60" width="216" height="160" fill="rgba(224,123,74,0.06)"/>
+      <!-- Séjour -->
+      <rect x="208" y="220" width="216" height="240" fill="rgba(45,95,138,0.04)"/>
+
+      <!-- ░░ MURS EXTÉRIEURS — trait épais ░░ -->
+      <!-- Bas -->
+      <line x1="56" y1="464" x2="424" y2="464" stroke="#1A1A1A" stroke-width="8" stroke-linecap="square"/>
+      <!-- Haut -->
+      <line x1="56" y1="56" x2="424" y2="56" stroke="#1A1A1A" stroke-width="8" stroke-linecap="square"/>
+      <!-- Gauche haut (avant porte) -->
+      <line x1="56" y1="56" x2="56" y2="292" stroke="#1A1A1A" stroke-width="8" stroke-linecap="square"/>
+      <!-- Gauche bas (après porte) -->
+      <line x1="56" y1="348" x2="56" y2="464" stroke="#1A1A1A" stroke-width="8" stroke-linecap="square"/>
+      <!-- Droite -->
+      <line x1="424" y1="56" x2="424" y2="464" stroke="#1A1A1A" stroke-width="8" stroke-linecap="square"/>
+
+      <!-- ░░ MURS INTÉRIEURS ░░ -->
+      <!-- Séparation verticale chambre/cuisine -->
+      <line x1="208" y1="60" x2="208" y2="220" stroke="#1A1A1A" stroke-width="5" stroke-linecap="square"/>
+      <!-- Séparation horizontale haut -->
+      <line x1="60" y1="212" x2="208" y2="212" stroke="#1A1A1A" stroke-width="5" stroke-linecap="square"/>
+      <!-- Séparation horizontale bas (cuisine/séjour) -->
+      <line x1="208" y1="220" x2="424" y2="220" stroke="#1A1A1A" stroke-width="5" stroke-linecap="square"/>
+
+      <!-- ░░ PORTES ░░ -->
+      <!-- Entrée principale (mur gauche) -->
+      <line x1="52" y1="292" x2="52" y2="348" stroke="white" stroke-width="12"/>
+      <line x1="56" y1="292" x2="56" y2="292" stroke="#1A1A1A" stroke-width="1.5"/>
+      <path d="M56 292 Q112 292 112 348" stroke="#1A1A1A" stroke-width="1.2" stroke-dasharray="5 3" fill="none"/>
+      <line x1="56" y1="348" x2="56" y2="348" stroke="#1A1A1A" stroke-width="1.5"/>
+
+      <!-- Porte SDB (mur intérieur bas) -->
+      <line x1="60" y1="212" x2="116" y2="212" stroke="white" stroke-width="10"/>
+      <path d="M60 212 Q60 268 116 268" stroke="#1A1A1A" stroke-width="1.2" stroke-dasharray="5 3" fill="none"/>
+
+      <!-- ░░ MOBILIER — CHAMBRE ░░ -->
+      <!-- Lit double -->
+      <rect x="76" y="76" width="104" height="90" rx="3" stroke="#4A8C6F" stroke-width="1.5" fill="rgba(74,140,111,0.08)"/>
+      <!-- Oreillers -->
+      <rect x="84" y="84" width="38" height="24" rx="2" stroke="#4A8C6F" stroke-width="1" fill="rgba(74,140,111,0.18)"/>
+      <rect x="130" y="84" width="38" height="24" rx="2" stroke="#4A8C6F" stroke-width="1" fill="rgba(74,140,111,0.18)"/>
+      <!-- Table de chevet -->
+      <rect x="76" y="172" width="26" height="26" stroke="#1A1A1A" stroke-width="1" fill="none"/>
+
+      <!-- ░░ MOBILIER — SDB ░░ -->
+      <!-- Baignoire -->
+      <rect x="72" y="228" width="58" height="104" rx="8" stroke="#6B8F71" stroke-width="1.5" fill="rgba(107,143,113,0.06)"/>
+      <rect x="80" y="236" width="42" height="88" rx="5" stroke="#6B8F71" stroke-width="0.8" fill="none"/>
+      <!-- Lavabo -->
+      <rect x="142" y="228" width="40" height="32" rx="4" stroke="#1A1A1A" stroke-width="1.2" fill="rgba(26,26,26,0.05)"/>
+      <circle cx="162" cy="244" r="4" stroke="#1A1A1A" stroke-width="0.8" fill="none"/>
+      <!-- WC -->
+      <rect x="142" y="272" width="40" height="12" rx="2" stroke="#1A1A1A" stroke-width="1" fill="rgba(26,26,26,0.06)"/>
+      <ellipse cx="162" cy="300" rx="19" ry="24" stroke="#1A1A1A" stroke-width="1.2" fill="rgba(26,26,26,0.04)"/>
+
+      <!-- ░░ MOBILIER — CUISINE ░░ -->
+      <!-- Plan de travail L -->
+      <rect x="220" y="72" width="190" height="26" rx="2" stroke="#E07B4A" stroke-width="1.5" fill="rgba(224,123,74,0.1)"/>
+      <rect x="384" y="72" width="26" height="132" rx="2" stroke="#E07B4A" stroke-width="1.5" fill="rgba(224,123,74,0.1)"/>
+      <!-- Plaques de cuisson -->
+      <circle cx="244" cy="85" r="7" stroke="#E07B4A" stroke-width="1.2" fill="none"/>
+      <circle cx="266" cy="85" r="7" stroke="#E07B4A" stroke-width="1.2" fill="none"/>
+      <circle cx="288" cy="85" r="5.5" stroke="#E07B4A" stroke-width="1" fill="none"/>
+      <!-- Évier cuisine -->
+      <rect x="222" y="108" width="32" height="22" rx="2" stroke="#1A1A1A" stroke-width="1" fill="rgba(26,26,26,0.05)"/>
+
+      <!-- ░░ MOBILIER — SÉJOUR ░░ -->
+      <!-- Canapé -->
+      <rect x="228" y="316" width="168" height="58" rx="4" stroke="#2D5F8A" stroke-width="1.5" fill="rgba(45,95,138,0.07)"/>
+      <!-- Accoudoirs canapé -->
+      <rect x="228" y="320" width="16" height="50" rx="2" stroke="#2D5F8A" stroke-width="1" fill="rgba(45,95,138,0.14)"/>
+      <rect x="380" y="320" width="16" height="50" rx="2" stroke="#2D5F8A" stroke-width="1" fill="rgba(45,95,138,0.14)"/>
+      <!-- Table basse -->
+      <rect x="256" y="386" width="96" height="52" rx="2" stroke="#1A1A1A" stroke-width="1.2" fill="none"/>
+      <!-- Fauteuil -->
+      <rect x="228" y="244" width="48" height="48" rx="4" stroke="#2D5F8A" stroke-width="1.5" fill="rgba(45,95,138,0.06)"/>
+      <!-- Meuble TV -->
+      <rect x="284" y="236" width="128" height="16" rx="2" stroke="#1A1A1A" stroke-width="1.2" fill="rgba(26,26,26,0.06)"/>
+
+      <!-- ░░ FLÈCHES CIRCULATION ░░ -->
+      <path d="M112 380 L200 380 L200 300" stroke="#6B8F71" stroke-width="1.4" fill="none" stroke-dasharray="6 3" marker-end="url(#arr-plan)"/>
+
+      <!-- ░░ LABELS ZONES ░░ -->
+      <text x="90" y="148" font-family="'DM Mono',monospace" font-size="9" fill="rgba(74,140,111,0.8)" letter-spacing="1.5">CHAMBRE</text>
+      <text x="74" y="344" font-family="'DM Mono',monospace" font-size="9" fill="rgba(107,143,113,0.75)" letter-spacing="1.5">SDB</text>
+      <text x="268" y="152" font-family="'DM Mono',monospace" font-size="9" fill="rgba(224,123,74,0.9)" letter-spacing="1.5">CUISINE</text>
+      <text x="260" y="288" font-family="'DM Mono',monospace" font-size="9" fill="rgba(45,95,138,0.8)" letter-spacing="1.5">SÉJOUR</text>
+
+      <!-- ░░ COTES ░░ -->
+      <!-- Horizontale -->
+      <line x1="56" y1="484" x2="424" y2="484" stroke="rgba(26,26,26,0.25)" stroke-width="0.8"/>
+      <line x1="56" y1="480" x2="56" y2="488" stroke="rgba(26,26,26,0.25)" stroke-width="0.8"/>
+      <line x1="424" y1="480" x2="424" y2="488" stroke="rgba(26,26,26,0.25)" stroke-width="0.8"/>
+      <text x="240" y="500" font-family="'DM Mono',monospace" font-size="8" fill="rgba(26,26,26,0.3)" text-anchor="middle" letter-spacing="1">6.00 m</text>
+      <!-- Verticale -->
+      <line x1="444" y1="56" x2="444" y2="464" stroke="rgba(26,26,26,0.25)" stroke-width="0.8"/>
+      <line x1="440" y1="56" x2="448" y2="56" stroke="rgba(26,26,26,0.25)" stroke-width="0.8"/>
+      <line x1="440" y1="464" x2="448" y2="464" stroke="rgba(26,26,26,0.25)" stroke-width="0.8"/>
+      <text x="462" y="264" font-family="'DM Mono',monospace" font-size="8" fill="rgba(26,26,26,0.3)" text-anchor="middle" letter-spacing="1" transform="rotate(90,462,264)">6.80 m</text>
+
+      <!-- ░░ ROSE DES VENTS ░░ -->
+      <circle cx="416" cy="456" r="14" stroke="rgba(26,26,26,0.12)" stroke-width="1" fill="white"/>
+      <polygon points="416,442 413,452 416,450 419,452" fill="#6B8F71"/>
+      <line x1="416" y1="450" x2="416" y2="470" stroke="rgba(26,26,26,0.2)" stroke-width="1"/>
+      <text x="416" y="480" font-family="'DM Mono',monospace" font-size="8" fill="rgba(26,26,26,0.3)" text-anchor="middle">N</text>
+
+      <!-- ░░ CARTOUCHE ░░ -->
+      <line x1="56" y1="508" x2="380" y2="508" stroke="rgba(26,26,26,0.1)" stroke-width="0.8"/>
+      <text x="56" y="516" font-family="'DM Mono',monospace" font-size="7" fill="rgba(26,26,26,0.2)" letter-spacing="2">ROOM LOGIC · 20m² SURVIVAL SYSTEM · 1:50</text>
+    </svg>
+  </div>
+
+  <div class="hero-tag" data-i18n="hero_tag">Systèmes spatiaux fonctionnels</div>
+  <h1 class="hero-title">
+    <span class="line"><span data-i18n="hero_t1">Votre espace,</span></span>
+    <span class="line"><span data-i18n="hero_t2"><em>enfin</em> pensé</span></span>
+    <span class="line"><span data-i18n="hero_t3">correctement.</span></span>
+  </h1>
+  <div class="hero-bottom">
+    <p class="hero-desc" style="color:rgba(26,26,26,0.55)">
+      Pas de la décoration.<br>
+      Des systèmes spatiaux prêts à appliquer —<br>
+      pour transformer n'importe quelle pièce en espace clair, optimisé, agréable.
+    </p>
+    <div class="hero-actions">
+      <a href="#products" class="btn-primary" data-i18n="hero_btn1">Découvrir les packs</a>
+      <a href="#how" class="btn-ghost" data-i18n="hero_btn2">Comment ça marche</a>
+    </div>
+  </div>
+</section>
+
+<!-- Problem -->
+<section id="problem">
+  <div class="problem-left reveal">
+    <div class="section-label" data-i18n="prob_label">Le problème</div>
+    <h2 data-i18n="prob_h2">Vos espaces vous <em>épuisent.</em><br>Pas par hasard.</h2>
+    <p style="font-family:var(--mono);font-size:12px;color:rgba(26,26,26,0.45);line-height:1.8;margin-top:20px">
+      Les logements rétrécissent. Le télétravail envahit les salons.<br>
+      Pinterest donne des milliers d'images — mais zéro solution concrète.
+    </p>
+    <div class="problem-stats">
+      <div class="pstat"><div class="pstat-num" style="color:var(--c1)">67%</div><div class="pstat-label" data-i18n="stat1">des urbains vivent dans un petit espace</div></div>
+      <div class="pstat"><div class="pstat-num" style="color:var(--c2)">3h</div><div class="pstat-label" data-i18n="stat2">perdues/semaine à chercher des objets</div></div>
+      <div class="pstat"><div class="pstat-num" style="color:var(--c3)">82%</div><div class="pstat-label" data-i18n="stat3">ressentent de la fatigue mentale chez eux</div></div>
+      <div class="pstat"><div class="pstat-num" style="color:var(--c4)">0</div><div class="pstat-label" data-i18n="stat4">solution claire et applicable disponible</div></div>
+    </div>
+  </div>
+  <div class="problem-right reveal" style="transition-delay:0.15s">
+    <div class="prob-item">
+      <span class="prob-num">01</span>
+      <div class="prob-text"><h4 data-i18n="pb1_t">Mauvaise circulation</h4><p data-i18n="pb1_d">Les meubles bloquent les passages naturels. Chaque déplacement dans la pièce crée une friction mentale invisible.</p></div>
+    </div>
+    <div class="prob-item">
+      <span class="prob-num">02</span>
+      <div class="prob-text"><h4 data-i18n="pb2_t">Zones mal définies</h4><p data-i18n="pb2_d">Dormir là où on travaille. Manger là où on se détend. Sans zoning, le cerveau ne sait jamais où il est.</p></div>
+    </div>
+    <div class="prob-item">
+      <span class="prob-num">03</span>
+      <div class="prob-text"><h4 data-i18n="pb3_t">Stockage mal pensé</h4><p data-i18n="pb3_d">On achète des meubles sans système. On accumule sans logique. Le désordre revient toujours.</p></div>
+    </div>
+    <div class="prob-item">
+      <span class="prob-num">04</span>
+      <div class="prob-text"><h4 data-i18n="pb4_t">Surcharge visuelle</h4><p data-i18n="pb4_d">Trop d'objets visibles. Pas de hiérarchie. L'œil ne sait pas où se reposer — la fatigue s'installe.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Concept strip -->
+<section id="concept">
+  <div class="concept-inner">
+    <div class="concept-tag" data-i18n="concept_tag">Positionnement</div>
+    <div class="concept-quote">
+      <span data-i18n="concept_quote">"Nous ne vendons pas de la décoration.<br>Nous vendons des <u>décisions spatiales</u> déjà résolues."</span>
+      <strong>— Room Logic</strong>
+    </div>
+    <div class="concept-vs">
+      <div class="vs-row"><span class="vs-x" data-i18n="vs1x">Inspiration Pinterest</span><span class="vs-arrow">→</span><span class="vs-check" data-i18n="vs1c">Système applicable</span></div>
+      <div class="vs-row"><span class="vs-x" data-i18n="vs2x">Agence d'archi</span><span class="vs-arrow">→</span><span class="vs-check" data-i18n="vs2c">Pack prêt à l'emploi</span></div>
+      <div class="vs-row"><span class="vs-x" data-i18n="vs3x">Coaching intérieur</span><span class="vs-arrow">→</span><span class="vs-check" data-i18n="vs3c">Logique spatiale claire</span></div>
+      <div class="vs-row"><span class="vs-x" data-i18n="vs4x">Décoration générique</span><span class="vs-arrow">→</span><span class="vs-check" data-i18n="vs4c">Solutions par problème réel</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Products -->
+<section id="products">
+  <div class="products-header reveal">
+    <div>
+      <div class="section-label" data-i18n="prod_label">Room Systems</div>
+      <h2>Les packs<br>Room Logic</h2>
+    </div>
+    <p data-i18n="prod_intro">Chaque pack est un système spatial complet — diagnostic, layout, solutions, règles.</p>
+  </div>
+
+  <div class="products-grid reveal" style="transition-delay:0.1s">
+    <div class="prod-card">
+      <div class="prod-num">SYS — 001</div>
+      <div class="prod-name">20m² Survival System</div>
+      <div class="prod-desc" data-i18n="p1_desc">Studio ultra-compact : zoning complet, circulation optimisée, sélection mobilier essentiel.</div>
+      <div class="prod-bottom">
+        <div class="prod-price">19€</div>
+        <div class="prod-badge" data-i18n="badge_best">Bestseller</div>
+      </div>
+    </div>
+    <div class="prod-card featured">
+      <div class="prod-num">SYS — 002</div>
+      <div class="prod-name">Bedroom + Workspace System</div>
+      <div class="prod-desc" data-i18n="p2_desc">Chambre hybride : séparation mentale et spatiale entre repos et travail. 3 configurations.</div>
+      <div class="prod-bottom">
+        <div class="prod-price">29€</div>
+        <div class="prod-badge" data-i18n="badge_rec">⭑ Recommandé</div>
+      </div>
+    </div>
+    <div class="prod-card">
+      <div class="prod-num">SYS — 003</div>
+      <div class="prod-name">Tiny Rental Reset</div>
+      <div class="prod-desc" data-i18n="p3_desc">Location sans travaux : solutions 100% réversibles, sans toucher aux murs ni aux sols.</div>
+      <div class="prod-bottom">
+        <div class="prod-price">29€</div>
+        <div class="prod-badge" data-i18n="badge_vol">Fort volume</div>
+      </div>
+    </div>
+    <div class="prod-card">
+      <div class="prod-num">SYS — 004</div>
+      <div class="prod-name">Vertical Storage Logic</div>
+      <div class="prod-desc" data-i18n="p4_desc">Murs, hauteur et recoins : chaque centimètre carré exploité avec une logique de rangement.</div>
+      <div class="prod-bottom">
+        <div class="prod-price">19€</div>
+        <div class="prod-badge" data-i18n="badge_ups">Upsell facile</div>
+      </div>
+    </div>
+    <div class="prod-card">
+      <div class="prod-num">SYS — 005</div>
+      <div class="prod-name">Small Living Room System</div>
+      <div class="prod-desc" data-i18n="p5_desc">Salon &lt;25m² : flux de circulation, création de zones, assises et lumière optimisées.</div>
+      <div class="prod-bottom">
+        <div class="prod-price">39€</div>
+        <div class="prod-badge" data-i18n="badge_val">Valeur perçue haute</div>
+      </div>
+    </div>
+    <div class="prod-card">
+      <div class="prod-num">SYS — 006</div>
+      <div class="prod-name">Home Office Compact</div>
+      <div class="prod-desc" data-i18n="p6_desc">Bureau performant dans 4m² : circulation, concentration, équipement minimal efficace.</div>
+      <div class="prod-bottom">
+        <div class="prod-price">49€</div>
+        <div class="prod-badge" data-i18n="badge_tel">Télétravailleurs</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Membership -->
+  <div class="membership-card reveal" style="transition-delay:0.2s">
+    <div class="mem-left">
+      <div class="mem-eyebrow" data-i18n="mem_eye">Le cœur du business</div>
+      <div class="mem-title">Room Logic<br>Membership</div>
+      <p data-i18n="mem_desc" style="font-family:var(--mono);font-size:11px;color:rgba(245,243,238,0.5);line-height:1.8;max-width:460px">
+        Accès illimité à toute la bibliothèque de systèmes spatiaux. Deux nouveaux packs chaque mois. Mini room fixes exclusifs. Archives complètes.
+      </p>
+      <div class="mem-features">
+        <span class="mem-feat" data-i18n="mf1">Tous les packs</span>
+        <span class="mem-feat" data-i18n="mf2">2 systèmes/mois</span>
+        <span class="mem-feat" data-i18n="mf3">Mini room fixes</span>
+        <span class="mem-feat" data-i18n="mf4">Archives</span>
+        <span class="mem-feat" data-i18n="mf5">Nouvelles collections</span>
+      </div>
+    </div>
+    <div class="mem-right">
+      <div class="mem-price-big">17€</div>
+      <div class="mem-price-sub" data-i18n="mem_sub">/mois · ou 147€/an (−28%)</div>
+      <a href="#cta" class="btn-dark" style="background:#F7F5F0;color:#1A1A1A;" data-i18n="mem_cta">Rejoindre le membership</a>
+    </div>
+  </div>
+</section>
+
+<!-- Illustration 2 : Croquis isométrique épuré -->
+<section style="position:relative;z-index:1;padding:80px 40px;background:rgba(0,0,0,0.015);overflow:hidden">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;max-width:1100px;margin:0 auto">
+    <!-- Text side -->
+    <div class="reveal">
+      <div class="section-label" data-i18n="avap_label">Avant / Après</div>
+      <h2 data-i18n="avap_h2" style="font-family:var(--sans);font-size:clamp(28px,3vw,46px);font-weight:800;letter-spacing:-0.02em;text-transform:uppercase;line-height:1.05;margin-bottom:20px">
+        Ce que votre espace<br><em style="font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c2)">peut devenir.</em>
+      </h2>
+      <p data-i18n="avap_desc" style="font-family:var(--mono);font-size:12px;color:rgba(26,26,26,0.5);line-height:1.9;margin-bottom:28px">
+        Chaque système Room Logic transforme un espace chaotique en environnement lisible. Zoning clair, circulation fluide, rangement logique — tout tient dans un plan.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <div style="width:24px;height:24px;background:rgba(107,143,113,0.1);border:1px solid var(--c1);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">
+            <span style="font-family:var(--mono);font-size:9px;color:var(--c1)">01</span>
+          </div>
+          <div><strong data-i18n="avap_l1t" style="font-size:13px;font-weight:600">Zoning fonctionnel</strong><br><span data-i18n="avap_l1d" style="font-family:var(--mono);font-size:11px;color:rgba(26,26,26,0.45)">Chaque zone a un rôle unique et clair</span></div>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <div style="width:24px;height:24px;background:rgba(45,95,138,0.1);border:1px solid var(--c2);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">
+            <span style="font-family:var(--mono);font-size:9px;color:var(--c2)">02</span>
+          </div>
+          <div><strong data-i18n="avap_l2t" style="font-size:13px;font-weight:600">Circulation optimisée</strong><br><span data-i18n="avap_l2d" style="font-family:var(--mono);font-size:11px;color:rgba(26,26,26,0.45)">Les flux de déplacement naturels respectés</span></div>
+        </div>
+        <div style="display:flex;gap:14px;align-items:flex-start">
+          <div style="width:24px;height:24px;background:rgba(74,140,111,0.1);border:1px solid var(--c3);display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px">
+            <span style="font-family:var(--mono);font-size:9px;color:var(--c3)">03</span>
+          </div>
+          <div><strong data-i18n="avap_l3t" style="font-size:13px;font-weight:600">Rangement logique</strong><br><span data-i18n="avap_l3d" style="font-family:var(--mono);font-size:11px;color:rgba(26,26,26,0.45)">Stockage vertical, accès hiérarchisé</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Axonométrie Room Logic -->
+    <div class="reveal" style="transition-delay:0.15s">
+      <svg viewBox="0 0 780 820" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%">
+        <title>Room Logic — vue axonométrique studio optimisé</title>
+        <desc>Vue axo d'un studio avec zones WORK, RELAX et STORAGE</desc>
+
+        <defs>
+          <marker id="axo-arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#C84B2F" stroke-width="1.5" stroke-linecap="round"/>
+          </marker>
+          <marker id="axo-arrb" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <path d="M0 0 L7 3.5 L0 7" fill="none" stroke="#2D5F8A" stroke-width="1.5" stroke-linecap="round"/>
+          </marker>
+        </defs>
+
+        <!-- Fond grille -->
+        <rect width="780" height="820" fill="#F4F1EB"/>
+        <line x1="0" y1="65" x2="780" y2="65" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="130" x2="780" y2="130" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="195" x2="780" y2="195" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="260" x2="780" y2="260" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="325" x2="780" y2="325" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="390" x2="780" y2="390" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="455" x2="780" y2="455" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="520" x2="780" y2="520" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="585" x2="780" y2="585" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="650" x2="780" y2="650" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="0" y1="715" x2="780" y2="715" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="65" y1="0" x2="65" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="130" y1="0" x2="130" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="195" y1="0" x2="195" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="260" y1="0" x2="260" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="325" y1="0" x2="325" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="390" y1="0" x2="390" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="455" y1="0" x2="455" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="520" y1="0" x2="520" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="585" y1="0" x2="585" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="650" y1="0" x2="650" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+        <line x1="715" y1="0" x2="715" y2="820" stroke="rgba(180,165,140,0.09)" stroke-width="0.8"/>
+
+        <!-- ══ STRUCTURE ══ -->
+        <!-- SOL blanc -->
+        <path d="M390 680 L700 505 L390 330 L80 505 Z"
+          fill="white" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/>
+        <!-- Parquet lignes iso -->
+        <line x1="235" y1="417" x2="545" y2="592" stroke="rgba(26,26,26,0.05)" stroke-width="0.9"/>
+        <line x1="185" y1="444" x2="495" y2="619" stroke="rgba(26,26,26,0.05)" stroke-width="0.9"/>
+        <line x1="285" y1="390" x2="595" y2="565" stroke="rgba(26,26,26,0.05)" stroke-width="0.9"/>
+        <line x1="335" y1="363" x2="645" y2="538" stroke="rgba(26,26,26,0.05)" stroke-width="0.9"/>
+        <line x1="235" y1="592" x2="545" y2="417" stroke="rgba(26,26,26,0.05)" stroke-width="0.9"/>
+        <line x1="185" y1="565" x2="495" y2="390" stroke="rgba(26,26,26,0.05)" stroke-width="0.9"/>
+        <line x1="285" y1="619" x2="595" y2="444" stroke="rgba(26,26,26,0.05)" stroke-width="0.9"/>
+
+        <!-- MUR GAUCHE -->
+        <path d="M80 505 L80 200 L390 330 L390 635 Z"
+          fill="rgba(240,236,226,0.92)" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/>
+
+        <!-- MUR DROIT (fond) -->
+        <path d="M390 330 L390 50 L700 225 L700 505 Z"
+          fill="rgba(232,228,218,0.88)" stroke="#1A1A1A" stroke-width="2.5" stroke-linejoin="round"/>
+
+        <!-- Arête verticale -->
+        <line x1="390" y1="50" x2="390" y2="680" stroke="#1A1A1A" stroke-width="1.5" opacity="0.3"/>
+
+        <!-- Plinthe gauche -->
+        <path d="M82 503 L82 496 L388 624 L388 631 Z" fill="rgba(26,26,26,0.07)"/>
+        <!-- Plinthe droite -->
+        <path d="M392 631 L392 624 L698 499 L698 506 Z" fill="rgba(26,26,26,0.05)"/>
+
+        <!-- ══ MUR GAUCHE — fenêtre + tableau ══ -->
+
+        <!-- Grande fenêtre -->
+        <path d="M118 384 L118 258 L256 316 L256 442 Z"
+          fill="rgba(180,210,240,0.2)" stroke="#2D5F8A" stroke-width="2"/>
+        <!-- Croisillons fenêtre -->
+        <line x1="118" y1="321" x2="256" y2="379" stroke="#2D5F8A" stroke-width="1.2"/>
+        <line x1="187" y1="382" x2="187" y2="256" stroke="#2D5F8A" stroke-width="1.2"/>
+        <!-- Reflet -->
+        <path d="M122 382 L122 262 L160 278 L160 400 Z" fill="rgba(200,225,250,0.12)"/>
+        <!-- Appui -->
+        <path d="M116 444 L116 449 L258 389 L258 384 Z" fill="rgba(26,26,26,0.1)"/>
+
+        <!-- Tableau mural -->
+        <path d="M282 348 L282 294 L366 330 L366 384 Z"
+          stroke="#C84B2F" stroke-width="1.5" fill="rgba(200,75,47,0.05)"/>
+        <!-- Motif dans cadre -->
+        <line x1="292" y1="330" x2="356" y2="358" stroke="rgba(200,75,47,0.38)" stroke-width="1.8"/>
+        <line x1="292" y1="342" x2="338" y2="362" stroke="rgba(200,75,47,0.22)" stroke-width="1.1"/>
+        <circle cx="320" cy="318" r="8" stroke="rgba(200,75,47,0.3)" stroke-width="1" fill="none" transform="rotate(-10,320,318)"/>
+
+        <!-- Petit cercle lampe -->
+        <circle cx="130" cy="490" r="16" fill="none" stroke="rgba(26,26,26,0.2)" stroke-width="1.2"/>
+        <circle cx="130" cy="490" r="3" fill="#1A1A1A"/>
+        <!-- Fil lampe -->
+        <line x1="130" y1="200" x2="130" y2="474" stroke="rgba(26,26,26,0.2)" stroke-width="1" stroke-dasharray="4 3"/>
+
+        <!-- ══ MUR DROIT — étagères ══ -->
+
+        <!-- Fond étagères -->
+        <path d="M408 86 L682 218 L682 420 L408 288 Z" fill="rgba(210,190,160,0.35)"/>
+
+        <!-- Montants verticaux dorés -->
+        <line x1="408" y1="82" x2="408" y2="296" stroke="rgba(212,168,67,0.6)" stroke-width="1.5"/>
+        <line x1="682" y1="214" x2="682" y2="424" stroke="rgba(212,168,67,0.6)" stroke-width="1.5"/>
+
+        <!-- ÉTAGÈRE 1 -->
+        <path d="M406 128 L684 260 L684 267 L406 135 Z"
+          fill="rgba(212,168,67,0.38)" stroke="#E07B4A" stroke-width="1.6"/>
+        <path d="M406 135 L684 267 L684 270 L406 138 Z" fill="rgba(26,26,26,0.06)"/>
+        <!-- Livres E1 -->
+        <path d="M416 118 L416 128 L429 134 L429 123 Z" fill="#4A8C6F" opacity="0.8"/>
+        <path d="M432 120 L432 128 L440 132 L440 124 Z" fill="#4A8C6F" opacity="0.55"/>
+        <path d="M444 122 L444 128 L460 135 L460 129 Z" fill="#2D5F8A" opacity="0.7"/>
+        <path d="M463 124 L463 128 L474 132 L474 128 Z" fill="#2D5F8A" opacity="0.5"/>
+        <path d="M478 125 L478 128 L492 134 L492 131 Z" fill="#E07B4A" opacity="0.75"/>
+        <!-- Plante E1 -->
+        <path d="M618 112 L618 127 L628 132 L628 117 Z" fill="rgba(74,140,111,0.55)" stroke="#4A8C6F" stroke-width="0.9"/>
+        <ellipse cx="623" cy="110" rx="9" ry="6" fill="rgba(74,140,111,0.3)" stroke="#4A8C6F" stroke-width="1" transform="rotate(-25,623,110)"/>
+        <ellipse cx="616" cy="106" rx="7" ry="5" fill="rgba(74,140,111,0.25)" stroke="#4A8C6F" stroke-width="0.8" transform="rotate(-20,616,106)"/>
+        <ellipse cx="632" cy="107" rx="6" ry="4" fill="rgba(74,140,111,0.25)" stroke="#4A8C6F" stroke-width="0.8" transform="rotate(-30,632,107)"/>
+        <!-- Cadre photo E1 -->
+        <path d="M652 110 L652 127 L672 136 L672 119 Z" stroke="#1A1A1A" stroke-width="1" fill="rgba(26,26,26,0.05)"/>
+        <path d="M655 113 L655 124 L669 131 L669 120 Z" fill="rgba(45,95,138,0.12)"/>
+
+        <!-- ÉTAGÈRE 2 -->
+        <path d="M406 178 L684 310 L684 317 L406 185 Z"
+          fill="rgba(212,168,67,0.28)" stroke="#E07B4A" stroke-width="1.4"/>
+        <path d="M406 185 L684 317 L684 320 L406 188 Z" fill="rgba(26,26,26,0.05)"/>
+        <!-- Livres E2 -->
+        <path d="M416 167 L416 178 L433 185 L433 174 Z" fill="#2D5F8A" opacity="0.7"/>
+        <path d="M436 169 L436 178 L447 183 L447 173 Z" fill="#E07B4A" opacity="0.65"/>
+        <path d="M450 171 L450 178 L468 185 L468 178 Z" fill="#4A8C6F" opacity="0.65"/>
+        <!-- Objet déco -->
+        <path d="M504 165 L504 178 L516 183 L516 170 Z" fill="rgba(200,75,47,0.3)" stroke="#C84B2F" stroke-width="0.8"/>
+        <ellipse cx="510" cy="163" rx="8" ry="5" fill="rgba(200,75,47,0.18)" stroke="#C84B2F" stroke-width="0.8" transform="rotate(-25,510,163)"/>
+
+        <!-- ÉTAGÈRE 3 -->
+        <path d="M406 228 L684 360 L684 366 L406 234 Z"
+          fill="rgba(212,168,67,0.18)" stroke="#E07B4A" stroke-width="1.1"/>
+        <path d="M406 234 L684 366 L684 369 L406 237 Z" fill="rgba(26,26,26,0.04)"/>
+        <!-- Livres E3 -->
+        <path d="M416 217 L416 228 L432 235 L432 224 Z" fill="#E07B4A" opacity="0.55"/>
+        <path d="M435 219 L435 228 L446 233 L446 224 Z" fill="#4A8C6F" opacity="0.6"/>
+        <path d="M449 221 L449 228 L466 235 L466 228 Z" fill="#2D5F8A" opacity="0.55"/>
+
+        <!-- Plante grande (angle mur droit) -->
+        <path d="M666 428 L666 444 L680 436 L680 420 Z"
+          fill="rgba(26,26,26,0.12)" stroke="#9B9590" stroke-width="1"/>
+        <path d="M666 444 L680 436 L682 439 L668 447 Z" fill="rgba(26,26,26,0.08)"/>
+        <line x1="673" y1="428" x2="668" y2="388" stroke="#4A8C6F" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M668 388 Q646 364 656 376 Q660 360 668 374 Q668 358 678 370 Q676 384 668 388 Z"
+          fill="rgba(74,140,111,0.42)" stroke="#4A8C6F" stroke-width="1.2"/>
+        <path d="M668 388 Q688 366 678 378 Q686 364 678 376 Q690 372 668 388 Z"
+          fill="rgba(74,140,111,0.36)" stroke="#4A8C6F" stroke-width="1.1"/>
+        <path d="M668 388 Q652 374 660 386 Z" fill="rgba(74,140,111,0.45)" stroke="#4A8C6F" stroke-width="0.9"/>
+        <path d="M668 388 Q684 378 688 386 Z" fill="rgba(74,140,111,0.4)" stroke="#4A8C6F" stroke-width="0.9"/>
+
+        <!-- ══ BUREAU — zone WORK ══ -->
+
+        <!-- Plan dessus bureau -->
+        <path d="M96 558 L96 440 L248 372 L248 490 Z"
+          stroke="#4A8C6F" stroke-width="2" fill="rgba(74,140,111,0.12)"/>
+        <!-- Face avant -->
+        <path d="M96 558 L248 490 L268 500 L116 568 Z"
+          stroke="#4A8C6F" stroke-width="2" fill="rgba(74,140,111,0.18)"/>
+        <!-- Face latérale -->
+        <path d="M248 372 L268 382 L268 500 L248 490 Z"
+          stroke="#4A8C6F" stroke-width="1.8" fill="rgba(74,140,111,0.22)"/>
+
+        <!-- Tiroir bureau -->
+        <path d="M140 528 L174 512 L174 537 L140 553 Z"
+          stroke="#4A8C6F" stroke-width="1" fill="rgba(74,140,111,0.08)"/>
+        <circle cx="162" cy="524" r="3.5" fill="rgba(74,140,111,0.6)" stroke="#4A8C6F" stroke-width="0.8"/>
+
+        <!-- ÉCRAN moniteur -->
+        <path d="M116 433 L116 392 L184 360 L184 401 Z"
+          stroke="#2D5F8A" stroke-width="1.8" fill="rgba(45,95,138,0.12)"/>
+        <path d="M116 392 L184 360 L193 364 L125 396 Z"
+          stroke="#2D5F8A" stroke-width="1.8" fill="rgba(45,95,138,0.08)"/>
+        <!-- Contenu écran -->
+        <line x1="122" y1="404" x2="178" y2="380" stroke="rgba(45,95,138,0.32)" stroke-width="1.2"/>
+        <line x1="122" y1="412" x2="162" y2="395" stroke="rgba(45,95,138,0.22)" stroke-width="0.9"/>
+        <line x1="122" y1="420" x2="170" y2="403" stroke="rgba(45,95,138,0.18)" stroke-width="0.9"/>
+        <!-- Pied écran -->
+        <path d="M146 434 L150 434 L150 403 L146 404 Z" fill="rgba(26,26,26,0.2)"/>
+        <path d="M140 434 L158 425 L158 430 L140 439 Z" fill="rgba(26,26,26,0.14)"/>
+
+        <!-- Lampe bureau articulée -->
+        <path d="M244 488 L244 456 L226 434" stroke="rgba(26,26,26,0.4)" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        <path d="M216 429 L234 421 L237 428 L219 436 Z" fill="rgba(212,168,67,0.55)" stroke="#D4A843" stroke-width="1"/>
+        <path d="M219 436 L208 455 L228 447 Z" fill="rgba(212,168,67,0.07)"/>
+
+        <!-- CLAVIER -->
+        <path d="M106 468 L150 448 L161 454 L117 474 Z"
+          stroke="rgba(26,26,26,0.3)" stroke-width="1" fill="rgba(26,26,26,0.07)"/>
+        <line x1="110" y1="466" x2="148" y2="449" stroke="rgba(26,26,26,0.12)" stroke-width="0.6"/>
+        <line x1="112" y1="462" x2="150" y2="445" stroke="rgba(26,26,26,0.09)" stroke-width="0.5"/>
+        <!-- Souris -->
+        <ellipse cx="180" cy="464" rx="9" ry="6" transform="rotate(-28,180,464)"
+          stroke="rgba(26,26,26,0.3)" stroke-width="1" fill="rgba(26,26,26,0.07)"/>
+
+        <!-- CHAISE ergonomique -->
+        <path d="M66 576 L66 540 L102 524 L102 560 Z"
+          stroke="#1A1A1A" stroke-width="1.5" fill="rgba(26,26,26,0.08)"/>
+        <path d="M66 540 L102 524 L113 530 L77 546 Z"
+          stroke="#1A1A1A" stroke-width="1.5" fill="rgba(26,26,26,0.12)"/>
+        <!-- Dossier -->
+        <path d="M70 540 L70 506 L106 490 L106 524 Z"
+          stroke="#1A1A1A" stroke-width="1.3" fill="rgba(26,26,26,0.06)"/>
+        <!-- Accoudoir -->
+        <path d="M66 554 L66 540 L74 536 L74 550 Z" fill="rgba(26,26,26,0.16)" stroke="#1A1A1A" stroke-width="0.9"/>
+        <!-- Pieds roulants -->
+        <line x1="74" y1="578" x2="70" y2="592" stroke="#1A1A1A" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="69" cy="594" r="3.5" fill="none" stroke="#1A1A1A" stroke-width="0.9"/>
+        <line x1="98" y1="566" x2="94" y2="580" stroke="#1A1A1A" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="93" cy="582" r="3.5" fill="none" stroke="#1A1A1A" stroke-width="0.9"/>
+
+        <!-- ══ CANAPÉ — zone RELAX ══ -->
+
+        <!-- Corps canapé -->
+        <path d="M268 638 L268 578 L488 474 L488 534 Z"
+          stroke="#2D5F8A" stroke-width="2" fill="rgba(45,95,138,0.11)"/>
+        <path d="M268 578 L488 474 L506 484 L286 588 Z"
+          stroke="#2D5F8A" stroke-width="2" fill="rgba(45,95,138,0.16)"/>
+        <!-- Dossier -->
+        <path d="M276 578 L276 548 L488 444 L488 474 Z"
+          stroke="#2D5F8A" stroke-width="1.5" fill="rgba(45,95,138,0.08)"/>
+        <!-- Coutures dossier -->
+        <line x1="281" y1="568" x2="281" y2="550" stroke="rgba(45,95,138,0.18)" stroke-width="0.8"/>
+        <line x1="334" y1="543" x2="334" y2="525" stroke="rgba(45,95,138,0.15)" stroke-width="0.7"/>
+        <line x1="387" y1="518" x2="387" y2="500" stroke="rgba(45,95,138,0.15)" stroke-width="0.7"/>
+        <line x1="440" y1="493" x2="440" y2="475" stroke="rgba(45,95,138,0.15)" stroke-width="0.7"/>
+        <!-- 3 coussins gonflés -->
+        <path d="M284 576 L284 548 L330 526 L330 554 Z"
+          stroke="#2D5F8A" stroke-width="1.2" fill="rgba(45,95,138,0.2)"/>
+        <path d="M335 562 L335 534 L381 512 L381 540 Z"
+          stroke="#2D5F8A" stroke-width="1.2" fill="rgba(45,95,138,0.2)"/>
+        <path d="M386 548 L386 520 L432 498 L432 526 Z"
+          stroke="#2D5F8A" stroke-width="1.2" fill="rgba(45,95,138,0.2)"/>
+        <!-- Accoudoir gauche -->
+        <path d="M268 638 L268 604 L284 596 L284 630 Z"
+          fill="rgba(45,95,138,0.26)" stroke="#2D5F8A" stroke-width="1.3"/>
+        <path d="M268 604 L284 596 L290 600 L274 608 Z"
+          fill="rgba(45,95,138,0.33)" stroke="#2D5F8A" stroke-width="1.1"/>
+        <!-- Accoudoir droit -->
+        <path d="M480 534 L480 502 L488 498 L488 530 Z"
+          fill="rgba(45,95,138,0.26)" stroke="#2D5F8A" stroke-width="1.3"/>
+        <!-- Coussin déco ocre -->
+        <path d="M436 530 L436 512 L460 501 L460 519 Z"
+          fill="rgba(212,168,67,0.3)" stroke="#D4A843" stroke-width="1"/>
+        <!-- Plaid terracotta -->
+        <path d="M318 574 L360 553 L365 561 L323 582 Z"
+          fill="rgba(200,75,47,0.15)" stroke="#C84B2F" stroke-width="0.9"/>
+
+        <!-- TABLE BASSE -->
+        <path d="M322 660 L322 632 L420 586 L420 614 Z"
+          stroke="#C84B2F" stroke-width="1.5" fill="rgba(200,75,47,0.09)"/>
+        <path d="M322 632 L420 586 L436 595 L338 641 Z"
+          stroke="#C84B2F" stroke-width="1.5" fill="rgba(200,75,47,0.13)"/>
+        <!-- Pieds -->
+        <line x1="326" y1="661" x2="324" y2="673" stroke="#C84B2F" stroke-width="1.3"/>
+        <line x1="416" y1="614" x2="414" y2="626" stroke="#C84B2F" stroke-width="1.3"/>
+        <!-- Objet sur table -->
+        <path d="M332 625 L354 614 L354 619 L332 630 Z" fill="rgba(26,26,26,0.13)" stroke="rgba(26,26,26,0.22)" stroke-width="0.7"/>
+        <ellipse cx="394" cy="600" rx="8" ry="5" transform="rotate(-25,394,600)"
+          fill="rgba(200,75,47,0.25)" stroke="#C84B2F" stroke-width="0.9"/>
+
+        <!-- TAPIS -->
+        <path d="M256 652 L256 624 L498 510 L498 538 Z"
+          stroke="rgba(200,75,47,0.22)" stroke-width="1.2" fill="rgba(200,75,47,0.04)"/>
+        <path d="M262 645 L262 630 L492 518 L492 533 Z"
+          stroke="rgba(200,75,47,0.11)" stroke-width="0.7" fill="none"/>
+
+        <!-- ══ FLÈCHES CIRCULATION ══ -->
+        <path d="M182 602 Q218 577 258 555"
+          fill="none" stroke="#C84B2F" stroke-width="1.6" stroke-dasharray="8 4"
+          marker-end="url(#axo-arr)"/>
+        <path d="M282 506 Q308 488 318 480"
+          fill="none" stroke="#C84B2F" stroke-width="1.5" stroke-dasharray="7 4"
+          marker-end="url(#axo-arr)"/>
+
+        <!-- ══ ANNOTATIONS ══ -->
+        <!-- LIGHT -->
+        <line x1="190" y1="428" x2="50" y2="408" stroke="rgba(212,168,67,0.5)" stroke-width="0.9" stroke-dasharray="5 3"/>
+        <circle cx="190" cy="428" r="3" fill="#D4A843" opacity="0.75"/>
+        <text x="14" y="405" font-family="'DM Mono',monospace" font-size="11" fill="rgba(212,168,67,0.85)" letter-spacing="2">LIGHT</text>
+
+        <!-- WORK -->
+        <line x1="172" y1="500" x2="50" y2="484" stroke="rgba(74,140,111,0.5)" stroke-width="0.9" stroke-dasharray="5 3"/>
+        <circle cx="172" cy="500" r="3.5" fill="#4A8C6F"/>
+        <text x="14" y="482" font-family="'DM Mono',monospace" font-size="12" fill="rgba(74,140,111,0.95)" letter-spacing="2" font-weight="500">WORK</text>
+
+        <!-- RELAX -->
+        <line x1="378" y1="590" x2="622" y2="648" stroke="rgba(45,95,138,0.5)" stroke-width="0.9" stroke-dasharray="5 3"/>
+        <circle cx="378" cy="590" r="3.5" fill="#2D5F8A"/>
+        <text x="626" y="650" font-family="'DM Mono',monospace" font-size="12" fill="rgba(45,95,138,0.95)" letter-spacing="2" font-weight="500">RELAX</text>
+
+        <!-- STORAGE -->
+        <line x1="548" y1="224" x2="720" y2="198" stroke="rgba(212,168,67,0.6)" stroke-width="0.9" stroke-dasharray="5 3"/>
+        <circle cx="548" cy="224" r="3.5" fill="#D4A843"/>
+        <text x="724" y="196" font-family="'DM Mono',monospace" font-size="12" fill="rgba(212,168,67,0.95)" letter-spacing="2" font-weight="500">STORAGE</text>
+
+        <!-- Cartouche -->
+        <line x1="80" y1="790" x2="700" y2="790" stroke="rgba(26,26,26,0.1)" stroke-width="0.8"/>
+        <text x="390" y="804" font-family="'DM Mono',monospace" font-size="8.5"
+          fill="rgba(26,26,26,0.2)" text-anchor="middle" letter-spacing="2.5">
+          ROOM LOGIC · BEDROOM + WORKSPACE SYSTEM · VUE AXO · 1:25
+        </text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- How it works — Zone couleur vive 1 : fond orange doux -->
+<section id="how" style="position:relative;z-index:1;background:#E07B4A;padding:120px 40px;overflow:hidden">
+  <!-- Texture grille architecturale -->
+  <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.06) 1px,transparent 1px);background-size:60px 60px;pointer-events:none"></div>
+  <!-- Gros numéro décoratif -->
+  <div style="position:absolute;right:-20px;top:50%;transform:translateY(-50%);font-family:var(--sans);font-size:clamp(200px,25vw,320px);font-weight:800;color:rgba(255,255,255,0.07);line-height:1;pointer-events:none;letter-spacing:-0.05em;user-select:none">05</div>
+
+  <div class="reveal" style="margin-bottom:56px">
+    <div class="section-label" style="color:rgba(255,255,255,0.55)!important" data-i18n="how_label">Méthode</div>
+    <h2 data-i18n="how_h2" style="font-family:var(--sans);font-size:clamp(32px,3.5vw,50px);font-weight:800;letter-spacing:-0.02em;text-transform:uppercase;margin-bottom:0;color:white">Comment fonctionne un système Room Logic</h2>
+  </div>
+
+  <div class="how-grid reveal" style="transition-delay:0.1s">
+
+    <div class="how-step">
+      <div class="step-line"></div>
+      <div class="step-num" style="font-size:13px;font-weight:600;color:rgba(255,255,255,0.9);letter-spacing:0.05em;margin-bottom:24px">01 —</div>
+      <div class="step-icon" style="margin-bottom:24px">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="32" height="32" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+          <path d="M4 20H36M20 4V36" stroke="white" stroke-width="2"/>
+          <circle cx="20" cy="20" r="5" fill="white"/>
+        </svg>
+      </div>
+      <div class="step-title" data-i18n="s1_t" style="font-size:16px;margin-bottom:12px">Diagnostic spatial</div>
+      <div class="step-desc" data-i18n="s1_d" style="font-size:11px;line-height:1.8">Identification des erreurs invisibles, causes du chaos et ce qui ne fonctionne pas.</div>
+    </div>
+
+    <div class="how-step">
+      <div class="step-line"></div>
+      <div class="step-num" style="font-size:13px;font-weight:600;color:rgba(255,255,255,0.9);letter-spacing:0.05em;margin-bottom:24px">02 —</div>
+      <div class="step-icon" style="margin-bottom:24px">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="4" width="15" height="15" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+          <rect x="21" y="4" width="15" height="15" stroke="white" stroke-width="1.5" fill="rgba(255,255,255,0.15)"/>
+          <rect x="4" y="21" width="15" height="15" stroke="white" stroke-width="1.5" fill="rgba(255,255,255,0.15)"/>
+          <rect x="21" y="21" width="15" height="15" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="step-title" data-i18n="s2_t" style="font-size:16px;margin-bottom:12px">Layout optimisé</div>
+      <div class="step-desc" data-i18n="s2_d" style="font-size:11px;line-height:1.8">Plan de circulation, zoning et disposition logique adaptés à votre espace réel.</div>
+    </div>
+
+    <div class="how-step">
+      <div class="step-line"></div>
+      <div class="step-num" style="font-size:13px;font-weight:600;color:rgba(255,255,255,0.9);letter-spacing:0.05em;margin-bottom:24px">03 —</div>
+      <div class="step-icon" style="margin-bottom:24px">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 32L8 16L20 8L32 16V32H8Z" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+          <path d="M15 32V23H25V32" stroke="white" stroke-width="2"/>
+          <rect x="16" y="13" width="8" height="7" stroke="white" stroke-width="1.5" fill="rgba(255,255,255,0.15)"/>
+        </svg>
+      </div>
+      <div class="step-title" data-i18n="s3_t" style="font-size:16px;margin-bottom:12px">Solutions concrètes</div>
+      <div class="step-desc" data-i18n="s3_d" style="font-size:11px;line-height:1.8">Mobilier adapté, rangement et organisation — chaque recommandation justifiée.</div>
+    </div>
+
+    <div class="how-step">
+      <div class="step-line"></div>
+      <div class="step-num" style="font-size:13px;font-weight:600;color:rgba(255,255,255,0.9);letter-spacing:0.05em;margin-bottom:24px">04 —</div>
+      <div class="step-icon" style="margin-bottom:24px">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 10H32" stroke="white" stroke-width="2.5"/>
+          <path d="M8 18H26" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>
+          <path d="M8 26H30" stroke="rgba(255,255,255,0.55)" stroke-width="1.5"/>
+          <path d="M8 34H20" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+          <circle cx="33" cy="28" r="6" stroke="white" stroke-width="1.5" fill="rgba(255,255,255,0.15)"/>
+          <path d="M30.5 28L32 29.5L35.5 26" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="step-title" data-i18n="s4_t" style="font-size:16px;margin-bottom:12px">Règles spatiales</div>
+      <div class="step-desc" data-i18n="s4_d" style="font-size:11px;line-height:1.8">5 principes simples, erreurs à éviter, hiérarchie des zones — applicables immédiatement.</div>
+    </div>
+
+    <div class="how-step">
+      <div class="step-line"></div>
+      <div class="step-num" style="font-size:13px;font-weight:600;color:rgba(255,255,255,0.9);letter-spacing:0.05em;margin-bottom:24px">05 —</div>
+      <div class="step-icon" style="margin-bottom:24px">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="20" cy="20" r="14" stroke="rgba(255,255,255,0.3)" stroke-width="1.5"/>
+          <path d="M20 6A14 14 0 0 1 34 20" stroke="white" stroke-width="2.5"/>
+          <circle cx="20" cy="20" r="5" fill="white"/>
+          <path d="M20 13V20L25 24" stroke="rgba(255,255,255,0.5)" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="step-title" data-i18n="s5_t" style="font-size:16px;margin-bottom:12px">Cohérence visuelle</div>
+      <div class="step-desc" data-i18n="s5_d" style="font-size:11px;line-height:1.8">Palette, ambiance et identité fonctionnelle — un espace qui se lit et se vit sans friction.</div>
+    </div>
+
+  </div>
+</section>
+
+<!-- Reviews — Zone couleur vive 2 : fond vert sauge profond -->
+<section id="reviews" style="position:relative;z-index:1;padding:120px 40px;background:#3D6B50;overflow:hidden">
+  <!-- Texture grille -->
+  <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,0.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.05) 1px,transparent 1px);background-size:60px 60px;pointer-events:none"></div>
+  <!-- Gros texte décoratif -->
+  <div style="position:absolute;left:-10px;top:50%;transform:translateY(-50%);font-family:var(--sans);font-size:clamp(180px,22vw,280px);font-weight:800;color:rgba(255,255,255,0.05);line-height:1;pointer-events:none;letter-spacing:-0.05em;user-select:none">★</div>
+  <div style="max-width:1100px;margin:0 auto">
+
+    <!-- Header -->
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:64px;flex-wrap:wrap;gap:20px">
+      <div>
+        <div class="section-label" style="color:rgba(255,255,255,0.5)!important;border-color:rgba(255,255,255,0.15)!important" data-i18n="rev_label">Avis clients</div>
+        <h2 data-i18n="rev_h2" style="font-family:var(--sans);font-size:clamp(32px,4vw,56px);font-weight:800;letter-spacing:-0.02em;text-transform:uppercase;line-height:0.95;color:white">Ils ont <em style="font-family:var(--serif);font-weight:400;font-style:italic;color:rgba(255,255,255,0.75)">transformé</em><br>leur espace.</h2>
+      </div>
+      <!-- Rating global -->
+      <div style="text-align:right">
+        <div style="font-family:var(--sans);font-size:52px;font-weight:800;color:white;line-height:1">4.9</div>
+        <div style="display:flex;gap:3px;justify-content:flex-end;margin:4px 0">
+          <span style="color:rgba(255,255,255,0.9);font-size:18px">★★★★★</span>
+        </div>
+        <div style="font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.45)" data-i18n="rev_count">127 avis vérifiés</div>
+      </div>
+    </div>
+
+    <!-- Reviews grid -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:2px">
+
+      <!-- Review 1 — Grande carte featured -->
+      <div class="rev-card reveal" style="grid-column:span 2;background:#1A1A1A;padding:48px;position:relative;overflow:hidden">
+        <!-- Quote décoratif -->
+        <div style="position:absolute;top:20px;right:32px;font-family:var(--serif);font-size:120px;color:rgba(107,143,113,0.12);line-height:1;pointer-events:none">"</div>
+        <!-- Stars -->
+        <div style="color:#E07B4A;font-size:14px;margin-bottom:24px;letter-spacing:2px">★★★★★</div>
+        <!-- Quote -->
+        <p data-i18n="rev1_q" style="font-family:var(--serif);font-size:clamp(18px,2.5vw,26px);font-style:italic;line-height:1.4;color:#F7F5F0;margin-bottom:32px;max-width:580px">"Mon studio de 22m² était invivable. En appliquant le système Room Logic, j'ai libéré 30% d'espace que je ne soupçonnais même pas. Je respire enfin chez moi."</p>
+        <!-- Author -->
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="width:52px;height:52px;border-radius:50%;background:var(--c1);display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:16px;font-weight:700;color:white;flex-shrink:0">SL</div>
+          <div>
+            <div style="font-family:var(--sans);font-size:14px;font-weight:600;color:#F7F5F0" data-i18n="rev1_name">Sophie L.</div>
+            <div style="font-family:var(--mono);font-size:10px;color:rgba(247,245,240,0.45);margin-top:2px" data-i18n="rev1_role">Studio 22m² · Paris, France</div>
+          </div>
+          <div style="margin-left:auto">
+            <div style="font-family:var(--mono);font-size:9px;letter-spacing:0.15em;padding:5px 12px;border:0.5px solid rgba(247,245,240,0.2);color:rgba(247,245,240,0.5)" data-i18n="rev1_pack">20m² Survival System</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Review 2 -->
+      <div class="rev-card reveal" style="background:#F7F5F0;padding:36px;position:relative;overflow:hidden" style="transition-delay:0.1s">
+        <div style="position:absolute;top:16px;right:24px;font-family:var(--serif);font-size:80px;color:rgba(45,95,138,0.08);line-height:1">"</div>
+        <div style="color:#E07B4A;font-size:13px;margin-bottom:20px;letter-spacing:2px">★★★★★</div>
+        <p data-i18n="rev2_q" style="font-family:var(--serif);font-size:17px;font-style:italic;line-height:1.55;color:#1A1A1A;margin-bottom:28px">"Le pack Bedroom + Workspace a changé ma relation au télétravail. J'avais l'impression de vivre et dormir au bureau. Maintenant les zones sont claires, mon cerveau sait où il est."</p>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:46px;height:46px;border-radius:50%;background:#2D5F8A;display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:14px;font-weight:700;color:white;flex-shrink:0">MK</div>
+          <div>
+            <div style="font-family:var(--sans);font-size:13px;font-weight:600;color:#1A1A1A" data-i18n="rev2_name">Marc K.</div>
+            <div style="font-family:var(--mono);font-size:10px;color:rgba(26,26,26,0.4);margin-top:2px" data-i18n="rev2_role">Appt 38m² · Lyon, France</div>
+          </div>
+        </div>
+        <div style="margin-top:20px;padding-top:16px;border-top:0.5px solid rgba(26,26,26,0.08)">
+          <div style="font-family:var(--mono);font-size:9px;letter-spacing:0.15em;color:rgba(26,26,26,0.35)" data-i18n="rev2_pack">Bedroom + Workspace System</div>
+        </div>
+      </div>
+
+      <!-- Review 3 -->
+      <div class="rev-card reveal" style="background:var(--c1);padding:36px;position:relative;overflow:hidden">
+        <div style="position:absolute;top:16px;right:24px;font-family:var(--serif);font-size:80px;color:rgba(255,255,255,0.1);line-height:1">"</div>
+        <div style="color:rgba(255,255,255,0.8);font-size:13px;margin-bottom:20px;letter-spacing:2px">★★★★★</div>
+        <p data-i18n="rev3_q" style="font-family:var(--serif);font-size:17px;font-style:italic;line-height:1.55;color:white;margin-bottom:28px">"En location, je pensais ne rien pouvoir faire. Le système Tiny Rental m'a montré comment transformer un appartement sans y toucher. Résultat bluffant en un week-end."</p>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:14px;font-weight:700;color:white;flex-shrink:0">AB</div>
+          <div>
+            <div style="font-family:var(--sans);font-size:13px;font-weight:600;color:white" data-i18n="rev3_name">Ambre B.</div>
+            <div style="font-family:var(--mono);font-size:10px;color:rgba(255,255,255,0.55);margin-top:2px" data-i18n="rev3_role">Location 31m² · Bordeaux</div>
+          </div>
+        </div>
+        <div style="margin-top:20px;padding-top:16px;border-top:0.5px solid rgba(255,255,255,0.2)">
+          <div style="font-family:var(--mono);font-size:9px;letter-spacing:0.15em;color:rgba(255,255,255,0.55)" data-i18n="rev3_pack">Tiny Rental Reset</div>
+        </div>
+      </div>
+
+      <!-- Review 4 -->
+      <div class="rev-card reveal" style="background:#F7F5F0;padding:36px;position:relative;overflow:hidden">
+        <div style="position:absolute;top:16px;right:24px;font-family:var(--serif);font-size:80px;color:rgba(74,140,111,0.08);line-height:1">"</div>
+        <div style="color:#E07B4A;font-size:13px;margin-bottom:20px;letter-spacing:2px">★★★★★</div>
+        <p data-i18n="rev4_q" style="font-family:var(--serif);font-size:17px;font-style:italic;line-height:1.55;color:#1A1A1A;margin-bottom:28px">"Je cherchais une solution depuis des mois. Pinterest ne donnait que des jolies images sans logique. Room Logic m'a donné un système que j'ai pu appliquer le soir même."</p>
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:46px;height:46px;border-radius:50%;background:#4A8C6F;display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:14px;font-weight:700;color:white;flex-shrink:0">TR</div>
+          <div>
+            <div style="font-family:var(--sans);font-size:13px;font-weight:600;color:#1A1A1A" data-i18n="rev4_name">Thomas R.</div>
+            <div style="font-family:var(--mono);font-size:10px;color:rgba(26,26,26,0.4);margin-top:2px" data-i18n="rev4_role">Studio 28m² · Montréal</div>
+          </div>
+        </div>
+        <div style="margin-top:20px;padding-top:16px;border-top:0.5px solid rgba(26,26,26,0.08)">
+          <div style="font-family:var(--mono);font-size:9px;letter-spacing:0.15em;color:rgba(26,26,26,0.35)" data-i18n="rev4_pack">Vertical Storage Logic</div>
+        </div>
+      </div>
+
+      <!-- Review 5 — wide -->
+      <div class="rev-card reveal" style="grid-column:span 2;background:rgba(26,26,26,0.04);border:0.5px solid rgba(26,26,26,0.08);padding:36px 48px;display:flex;gap:40px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px">
+          <div style="color:#E07B4A;font-size:13px;margin-bottom:16px;letter-spacing:2px">★★★★★</div>
+          <p data-i18n="rev5_q" style="font-family:var(--serif);font-size:19px;font-style:italic;line-height:1.5;color:#1A1A1A;margin-bottom:0">"Le membership est une vraie bibliothèque vivante. Chaque mois un nouveau système, des solutions que je n'aurais jamais trouvées seule. C'est devenu mon outil de référence."</p>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;flex-shrink:0">
+          <div style="width:64px;height:64px;border-radius:50%;background:#7B3FA0;display:flex;align-items:center;justify-content:center;font-family:var(--sans);font-size:20px;font-weight:700;color:white">JM</div>
+          <div style="text-align:center">
+            <div style="font-family:var(--sans);font-size:14px;font-weight:600;color:#1A1A1A" data-i18n="rev5_name">Julie M.</div>
+            <div style="font-family:var(--mono);font-size:10px;color:rgba(26,26,26,0.4);margin-top:2px" data-i18n="rev5_role">Membre depuis 8 mois · Bruxelles</div>
+            <div style="font-family:var(--mono);font-size:9px;letter-spacing:0.15em;margin-top:8px;padding:4px 10px;border:0.5px solid rgba(26,26,26,0.15);color:rgba(26,26,26,0.45)" data-i18n="rev5_pack">Room Logic Membership</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Contact -->
+<section id="contact" style="position:relative;z-index:1;padding:120px 40px;background:var(--black)">
+  <div style="max-width:680px;margin:0 auto">
+    <div class="section-label reveal" data-i18n="contact_label">Nous écrire</div>
+    <h2 class="reveal" data-i18n="contact_h2" style="font-family:var(--sans);font-size:clamp(32px,4vw,52px);font-weight:800;letter-spacing:-0.02em;text-transform:uppercase;line-height:0.95;margin-bottom:14px;color:var(--white)">Une question ?<br><em style="font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c1)">On vous répond.</em></h2>
+    <p class="reveal" data-i18n="contact_sub" style="font-family:var(--mono);font-size:12px;color:rgba(26,26,26,0.45);line-height:1.8;margin-bottom:48px">Que ce soit pour choisir le bon pack, comprendre le membership ou simplement en savoir plus — on est là.</p>
+
+    <form class="reveal" onsubmit="handleForm(event)" style="display:flex;flex-direction:column;gap:16px">
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label data-i18n="form_name" style="font-family:var(--mono);font-size:10px;letter-spacing:0.12em;color:rgba(26,26,26,0.4)">PRÉNOM</label>
+          <input type="text" placeholder="Sophie" id="f-name" required style="background:rgba(26,26,26,0.04);border:0.5px solid rgba(26,26,26,0.15);padding:14px 16px;font-family:var(--mono);font-size:13px;color:var(--white);outline:none;transition:border-color 0.3s;border-radius:0" onfocus="this.style.borderColor='var(--c1)'" onblur="this.style.borderColor='rgba(26,26,26,0.15)'">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label data-i18n="form_email" style="font-family:var(--mono);font-size:10px;letter-spacing:0.12em;color:rgba(26,26,26,0.4)">EMAIL</label>
+          <input type="email" placeholder="sophie@exemple.com" id="f-email" required style="background:rgba(26,26,26,0.04);border:0.5px solid rgba(26,26,26,0.15);padding:14px 16px;font-family:var(--mono);font-size:13px;color:var(--white);outline:none;transition:border-color 0.3s;border-radius:0" onfocus="this.style.borderColor='var(--c1)'" onblur="this.style.borderColor='rgba(26,26,26,0.15)'">
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label data-i18n="form_subject" style="font-family:var(--mono);font-size:10px;letter-spacing:0.12em;color:rgba(26,26,26,0.4)">SUJET</label>
+        <select id="f-subject" style="background:rgba(26,26,26,0.04);border:0.5px solid rgba(26,26,26,0.15);padding:14px 16px;font-family:var(--mono);font-size:13px;color:rgba(26,26,26,0.5);outline:none;transition:border-color 0.3s;border-radius:0;appearance:none" onfocus="this.style.borderColor='var(--c1)'" onblur="this.style.borderColor='rgba(26,26,26,0.15)'">
+          <option value="" data-i18n="form_s0">Choisissez un sujet...</option>
+          <option value="pack" data-i18n="form_s1">Choisir le bon pack</option>
+          <option value="membership" data-i18n="form_s2">Rejoindre le membership</option>
+          <option value="question" data-i18n="form_s3">Question générale</option>
+          <option value="other" data-i18n="form_s4">Autre</option>
+        </select>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label data-i18n="form_message" style="font-family:var(--mono);font-size:10px;letter-spacing:0.12em;color:rgba(26,26,26,0.4)">MESSAGE</label>
+        <textarea id="f-msg" placeholder="Dites-nous tout..." rows="5" required style="background:rgba(26,26,26,0.04);border:0.5px solid rgba(26,26,26,0.15);padding:14px 16px;font-family:var(--mono);font-size:13px;color:var(--white);outline:none;transition:border-color 0.3s;resize:vertical;border-radius:0" onfocus="this.style.borderColor='var(--c1)'" onblur="this.style.borderColor='rgba(26,26,26,0.15)'"></textarea>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <span style="font-family:var(--mono);font-size:10px;color:rgba(26,26,26,0.3)" data-i18n="form_reply">Réponse sous 24h · hello@roomlogic.com</span>
+        <button type="submit" id="f-btn" style="font-family:var(--mono);font-size:12px;letter-spacing:0.1em;padding:16px 36px;background:var(--c1);color:white;border:none;cursor:pointer;text-transform:uppercase;transition:background 0.4s,transform 0.3s" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
+          <span data-i18n="form_send">Envoyer →</span>
+        </button>
+      </div>
+    </form>
+
+    <!-- Success message -->
+    <div id="form-success" style="display:none;text-align:center;padding:48px;background:rgba(107,143,113,0.08);border:0.5px solid rgba(107,143,113,0.3)">
+      <div style="font-size:32px;margin-bottom:12px">✓</div>
+      <div style="font-family:var(--sans);font-size:18px;font-weight:600;color:var(--white);margin-bottom:8px" data-i18n="form_ok_title">Message envoyé !</div>
+      <div style="font-family:var(--mono);font-size:12px;color:rgba(26,26,26,0.4)" data-i18n="form_ok_sub">On vous répond dans les 24h.</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-inner reveal">
+    <div class="cta-tag" data-i18n="cta_tag">Commencer maintenant</div>
+    <h2>Transformez votre<br>espace <em>cette semaine.</em></h2>
+    <p class="cta-sub">
+      Choisissez votre premier système. Appliquez-le en quelques heures.<br>
+      Vivez dans un espace qui fonctionne vraiment.
+    </p>
+    <div class="cta-buttons">
+      <a href="#products" class="btn-primary" data-i18n="cta_btn1">Voir tous les packs</a>
+      <a href="#products" class="btn-ghost" data-i18n="cta_btn2">Rejoindre le membership · 17€/mois</a>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-logo">Room<span>.</span>Logic</div>
+  <div class="footer-links">
+    <a href="#problem" data-i18n="nav_concept">Concept</a>
+    <a href="#products" data-i18n="nav_products">Produits</a>
+    <a href="#how" data-i18n="nav_method">Méthode</a>
+    <a href="mailto:hello@roomlogic.com" data-i18n="nav_contact">Contact</a>
+  </div>
+  <div class="footer-copy"><span data-i18n="footer_copy">© 2025 Room Logic · Systèmes spatiaux fonctionnels</span></div>
+</footer>
+
+<script>
+// ── Scroll reveal ────────────────────────────────────────────────────────────
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){ e.target.classList.add('visible'); obs.unobserve(e.target); }
+  });
+},{threshold:0.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// ── Nav active state ─────────────────────────────────────────────────────────
+const sections = document.querySelectorAll('section[id]');
+const navLinks  = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{ if(window.scrollY >= s.offsetTop-120) cur=s.id; });
+  navLinks.forEach(a=>{ a.style.color = a.getAttribute('href')==='#'+cur ? 'var(--white)' : ''; });
+});
+
+
+// ── i18n ──────────────────────────────────────────────────────────────────────
+const TRANSLATIONS = {
+  "fr": {
+    "nav_concept": "Concept",
+    "nav_products": "Produits",
+    "nav_method": "Méthode",
+    "nav_reviews": "Avis",
+    "nav_contact": "Contact",
+    "nav_cta": "Voir les systèmes",
+    "hero_tag": "Systèmes spatiaux fonctionnels",
+    "hero_t1": "Votre espace,",
+    "hero_t2": "<em>enfin</em> pensé",
+    "hero_t3": "correctement.",
+    "hero_desc": "Pas de la décoration.<br>Des systèmes spatiaux prêts à appliquer —<br>pour transformer n'importe quelle pièce en espace clair, optimisé, agréable.",
+    "hero_btn1": "Découvrir les packs",
+    "hero_btn2": "Comment ça marche",
+    "prob_label": "Le problème",
+    "prob_h2": "Vos espaces vous <em>épuisent.</em><br>Pas par hasard.",
+    "prob_intro": "Les logements rétrécissent. Le télétravail envahit les salons.<br>Pinterest donne des milliers d'images — mais zéro solution concrète.",
+    "stat1": "des urbains vivent dans un petit espace",
+    "stat2": "perdues/semaine à chercher des objets",
+    "stat3": "ressentent de la fatigue mentale chez eux",
+    "stat4": "solution claire et applicable disponible",
+    "pb1_t": "Mauvaise circulation",
+    "pb1_d": "Les meubles bloquent les passages naturels. Chaque déplacement crée une friction mentale invisible.",
+    "pb2_t": "Zones mal définies",
+    "pb2_d": "Dormir là où on travaille. Manger là où on se détend. Sans zoning, le cerveau ne sait jamais où il est.",
+    "pb3_t": "Stockage mal pensé",
+    "pb3_d": "On achète des meubles sans système. On accumule sans logique. Le désordre revient toujours.",
+    "pb4_t": "Surcharge visuelle",
+    "pb4_d": "Trop d'objets visibles. Pas de hiérarchie. L'œil ne sait pas où se reposer — la fatigue s'installe.",
+    "concept_tag": "Positionnement",
+    "concept_quote": "Nous ne vendons pas de la décoration.<br>Nous vendons des <u>décisions spatiales</u> déjà résolues.",
+    "vs1x": "Inspiration Pinterest",
+    "vs1c": "Système applicable",
+    "vs2x": "Agence d'archi",
+    "vs2c": "Pack prêt à l'emploi",
+    "vs3x": "Coaching intérieur",
+    "vs3c": "Logique spatiale claire",
+    "vs4x": "Décoration générique",
+    "vs4c": "Solutions par problème réel",
+    "prod_label": "Room Systems",
+    "prod_intro": "Chaque pack est un système spatial complet — diagnostic, layout, solutions, règles.",
+    "p1_desc": "Studio ultra-compact : zoning complet, circulation optimisée, sélection mobilier essentiel.",
+    "p2_desc": "Chambre hybride : séparation mentale et spatiale entre repos et travail. 3 configurations.",
+    "p3_desc": "Location sans travaux : solutions 100% réversibles, sans toucher aux murs ni aux sols.",
+    "p4_desc": "Murs, hauteur et recoins : chaque centimètre carré exploité avec une logique de rangement.",
+    "p5_desc": "Salon &lt;25m² : flux de circulation, création de zones, assises et lumière optimisées.",
+    "p6_desc": "Bureau performant dans 4m² : circulation, concentration, équipement minimal efficace.",
+    "badge_best": "Bestseller",
+    "badge_rec": "⭑ Recommandé",
+    "badge_vol": "Fort volume",
+    "badge_ups": "Upsell facile",
+    "badge_val": "Valeur perçue haute",
+    "badge_tel": "Télétravailleurs",
+    "mem_eye": "Le cœur du business",
+    "mem_desc": "Accès illimité à toute la bibliothèque de systèmes spatiaux. Deux nouveaux packs chaque mois. Mini room fixes exclusifs. Archives complètes.",
+    "mf1": "Tous les packs",
+    "mf2": "2 systèmes/mois",
+    "mf3": "Mini room fixes",
+    "mf4": "Archives",
+    "mf5": "Nouvelles collections",
+    "mem_sub": "/mois · ou 147€/an (−28%)",
+    "mem_cta": "Rejoindre le membership",
+    "avap_label": "Avant / Après",
+    "avap_h2": "Ce que votre espace<br><em style='font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c2)'>peut devenir.</em>",
+    "avap_desc": "Chaque système Room Logic transforme un espace chaotique en environnement lisible. Zoning clair, circulation fluide, rangement logique — tout tient dans un plan.",
+    "avap_l1t": "Zoning fonctionnel",
+    "avap_l1d": "Chaque zone a un rôle unique et clair",
+    "avap_l2t": "Circulation optimisée",
+    "avap_l2d": "Les flux de déplacement naturels respectés",
+    "avap_l3t": "Rangement logique",
+    "avap_l3d": "Stockage vertical, accès hiérarchisé",
+    "how_label": "Méthode",
+    "how_h2": "Comment fonctionne un système Room Logic",
+    "s1_t": "Diagnostic spatial",
+    "s1_d": "Identification des erreurs invisibles, causes du chaos et ce qui ne fonctionne pas.",
+    "s2_t": "Layout optimisé",
+    "s2_d": "Plan de circulation, zoning et disposition logique adaptés à votre espace réel.",
+    "s3_t": "Solutions concrètes",
+    "s3_d": "Mobilier adapté, rangement et organisation — chaque recommandation justifiée.",
+    "s4_t": "Règles spatiales",
+    "s4_d": "5 principes simples, erreurs à éviter, hiérarchie des zones — applicables immédiatement.",
+    "s5_t": "Cohérence visuelle",
+    "s5_d": "Palette, ambiance et identité fonctionnelle — un espace qui se lit et se vit sans friction.",
+    "cta_tag": "Commencer maintenant",
+    "cta_h2": "Transformez votre<br>espace <em>cette semaine.</em>",
+    "cta_sub": "Choisissez votre premier système. Appliquez-le en quelques heures.<br>Vivez dans un espace qui fonctionne vraiment.",
+    "cta_btn1": "Voir tous les packs",
+    "cta_btn2": "Rejoindre le membership · 17€/mois",
+    "rev_label": "Avis clients",
+    "rev_h2": "Ils ont <em style='font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c1)'>transformé</em><br>leur espace.",
+    "rev_count": "127 avis vérifiés",
+    "rev1_q": "\"Mon studio de 22m² était invivable. En appliquant le système Room Logic, j'ai libéré 30% d'espace que je ne soupçonnais même pas. Je respire enfin chez moi.\"",
+    "rev1_name": "Sophie L.",
+    "rev1_role": "Studio 22m² · Paris, France",
+    "rev1_pack": "20m² Survival System",
+    "rev2_q": "\"Le pack Bedroom + Workspace a changé ma relation au télétravail. J'avais l'impression de vivre et dormir au bureau. Maintenant les zones sont claires, mon cerveau sait où il est.\"",
+    "rev2_name": "Marc K.",
+    "rev2_role": "Appt 38m² · Lyon, France",
+    "rev2_pack": "Bedroom + Workspace System",
+    "rev3_q": "\"En location, je pensais ne rien pouvoir faire. Le système Tiny Rental m'a montré comment transformer un appartement sans y toucher. Résultat bluffant en un week-end.\"",
+    "rev3_name": "Ambre B.",
+    "rev3_role": "Location 31m² · Bordeaux",
+    "rev3_pack": "Tiny Rental Reset",
+    "rev4_q": "\"Je cherchais une solution depuis des mois. Pinterest ne donnait que des jolies images sans logique. Room Logic m'a donné un système que j'ai pu appliquer le soir même.\"",
+    "rev4_name": "Thomas R.",
+    "rev4_role": "Studio 28m² · Montréal",
+    "rev4_pack": "Vertical Storage Logic",
+    "rev5_q": "\"Au début j'hésitais à payer tous les mois. Puis j'ai réalisé : chaque nouveau système me fait économiser des heures de recherche et des centaines d'euros de meubles mal achetés. En 8 mois, j'ai refait mon salon, ma chambre et mon entrée. 17€ par mois pour ça, c'est le meilleur investissement que j'ai fait pour mon appartement.\"",
+    "rev5_name": "Julie M.",
+    "rev5_role": "Membre depuis 8 mois · Bruxelles",
+    "rev5_pack": "Room Logic Membership",
+    "footer_copy": "© 2025 Room Logic · Systèmes spatiaux fonctionnels",
+    "welcome_msg": "Bienvenue — découvrez vos premiers systèmes spatiaux ↓",
+    "contact_label": "Nous écrire",
+    "contact_h2": "Une question ?<br><em style=\"font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c1)\">On vous répond.</em>",
+    "contact_sub": "Que ce soit pour choisir le bon pack, comprendre le membership ou simplement en savoir plus — on est là.",
+    "form_name": "PRÉNOM",
+    "form_email": "EMAIL",
+    "form_subject": "SUJET",
+    "form_message": "MESSAGE",
+    "form_s0": "Choisissez un sujet...",
+    "form_s1": "Choisir le bon pack",
+    "form_s2": "Rejoindre le membership",
+    "form_s3": "Question générale",
+    "form_s4": "Autre",
+    "form_reply": "Réponse sous 24h · hello@roomlogic.com",
+    "form_send": "Envoyer →",
+    "form_ok_title": "Message envoyé !",
+    "form_ok_sub": "On vous répond dans les 24h."
+  },
+  "en": {
+    "nav_concept": "Concept",
+    "nav_products": "Products",
+    "nav_method": "Method",
+    "nav_reviews": "Reviews",
+    "nav_contact": "Contact",
+    "nav_cta": "See the systems",
+    "hero_tag": "Functional spatial systems",
+    "hero_t1": "Your space,",
+    "hero_t2": "<em>finally</em> designed",
+    "hero_t3": "the right way.",
+    "hero_desc": "Not decoration.<br>Ready-to-apply spatial systems —<br>to transform any room into a clear, optimized, livable space.",
+    "hero_btn1": "Explore the packs",
+    "hero_btn2": "How it works",
+    "prob_label": "The problem",
+    "prob_h2": "Your spaces <em>exhaust you.</em><br>Not by accident.",
+    "prob_intro": "Homes are getting smaller. Remote work is invading living rooms.<br>Pinterest gives millions of images — but zero concrete solutions.",
+    "stat1": "of urban dwellers live in a small space",
+    "stat2": "lost per week looking for objects",
+    "stat3": "feel mental fatigue at home",
+    "stat4": "clear and applicable solution available",
+    "pb1_t": "Poor circulation",
+    "pb1_d": "Furniture blocks natural pathways. Every movement creates invisible mental friction.",
+    "pb2_t": "Undefined zones",
+    "pb2_d": "Sleeping where you work. Eating where you relax. Without zoning, the brain never knows where it is.",
+    "pb3_t": "Poor storage logic",
+    "pb3_d": "Buying furniture without a system. Accumulating without logic. Clutter always comes back.",
+    "pb4_t": "Visual overload",
+    "pb4_d": "Too many visible objects. No hierarchy. The eye doesn't know where to rest — fatigue sets in.",
+    "concept_tag": "Positioning",
+    "concept_quote": "We don't sell decoration.<br>We sell <u>spatial decisions</u> already solved.",
+    "vs1x": "Pinterest inspiration",
+    "vs1c": "Applicable system",
+    "vs2x": "Architecture agency",
+    "vs2c": "Ready-to-use pack",
+    "vs3x": "Interior coaching",
+    "vs3c": "Clear spatial logic",
+    "vs4x": "Generic decoration",
+    "vs4c": "Real-problem solutions",
+    "prod_label": "Room Systems",
+    "prod_intro": "Each pack is a complete spatial system — diagnosis, layout, solutions, rules.",
+    "p1_desc": "Ultra-compact studio: complete zoning, optimized circulation, essential furniture selection.",
+    "p2_desc": "Hybrid bedroom: mental and spatial separation between rest and work. 3 configurations.",
+    "p3_desc": "Rental without renovations: 100% reversible solutions, without touching walls or floors.",
+    "p4_desc": "Walls, height and corners: every square centimeter used with storage logic.",
+    "p5_desc": "Living room &lt;25m²: circulation flow, zone creation, seating and optimized lighting.",
+    "p6_desc": "High-performance office in 4m²: circulation, concentration, minimal efficient equipment.",
+    "badge_best": "Bestseller",
+    "badge_rec": "⭑ Recommended",
+    "badge_vol": "High volume",
+    "badge_ups": "Easy upsell",
+    "badge_val": "High perceived value",
+    "badge_tel": "Remote workers",
+    "mem_eye": "The core of the business",
+    "mem_desc": "Unlimited access to the entire spatial systems library. Two new packs every month. Exclusive mini room fixes. Complete archives.",
+    "mf1": "All packs",
+    "mf2": "2 systems/month",
+    "mf3": "Mini room fixes",
+    "mf4": "Archives",
+    "mf5": "New collections",
+    "mem_sub": "/month · or €147/year (−28%)",
+    "mem_cta": "Join the membership",
+    "avap_label": "Before / After",
+    "avap_h2": "What your space<br><em style='font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c2)'>can become.</em>",
+    "avap_desc": "Each Room Logic system transforms a chaotic space into a readable environment. Clear zoning, fluid circulation, logical storage — everything fits in one plan.",
+    "avap_l1t": "Functional zoning",
+    "avap_l1d": "Each zone has a unique and clear role",
+    "avap_l2t": "Optimized circulation",
+    "avap_l2d": "Natural movement flows respected",
+    "avap_l3t": "Logical storage",
+    "avap_l3d": "Vertical storage, hierarchical access",
+    "how_label": "Method",
+    "how_h2": "How a Room Logic system works",
+    "s1_t": "Spatial diagnosis",
+    "s1_d": "Identification of invisible errors, causes of chaos and what isn't working.",
+    "s2_t": "Optimized layout",
+    "s2_d": "Circulation plan, zoning and logical arrangement adapted to your real space.",
+    "s3_t": "Concrete solutions",
+    "s3_d": "Adapted furniture, storage and organization — every recommendation justified.",
+    "s4_t": "Spatial rules",
+    "s4_d": "5 simple principles, errors to avoid, zone hierarchy — applicable immediately.",
+    "s5_t": "Visual coherence",
+    "s5_d": "Palette, atmosphere and functional identity — a space that reads and lives without friction.",
+    "cta_tag": "Start now",
+    "cta_h2": "Transform your<br>space <em>this week.</em>",
+    "cta_sub": "Choose your first system. Apply it in a few hours.<br>Live in a space that actually works.",
+    "cta_btn1": "See all packs",
+    "cta_btn2": "Join the membership · €17/month",
+    "footer_copy": "© 2025 Room Logic · Functional spatial systems",
+    "rev_label": "Customer reviews",
+    "rev_h2": "They <em style='font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c1)'>transformed</em><br>their space.",
+    "rev_count": "127 verified reviews",
+    "rev1_q": "\"My 22m² studio was unlivable. After applying the Room Logic system, I freed up 30% of space I didn't even know I had. I can finally breathe at home.\"",
+    "rev1_name": "Sophie L.",
+    "rev1_role": "22m² studio · Paris, France",
+    "rev1_pack": "20m² Survival System",
+    "rev2_q": "\"The Bedroom + Workspace pack changed my relationship with remote work. I felt like I was living and sleeping at the office. Now the zones are clear, my brain knows where it is.\"",
+    "rev2_name": "Marc K.",
+    "rev2_role": "38m² apt · Lyon, France",
+    "rev2_pack": "Bedroom + Workspace System",
+    "rev3_q": "\"As a renter, I thought I couldn't do anything. The Tiny Rental system showed me how to transform an apartment without touching it. Stunning result in one weekend.\"",
+    "rev3_name": "Ambre B.",
+    "rev3_role": "31m² rental · Bordeaux",
+    "rev3_pack": "Tiny Rental Reset",
+    "rev4_q": "\"I had been looking for a solution for months. Pinterest only gave pretty images without logic. Room Logic gave me a system I could apply the same evening.\"",
+    "rev4_name": "Thomas R.",
+    "rev4_role": "28m² studio · Montreal",
+    "rev4_pack": "Vertical Storage Logic",
+    "rev5_q": "\"At first I hesitated to pay every month. Then I realized: each new system saves me hours of research and hundreds of euros in wrong furniture purchases. In 8 months, I've redone my living room, bedroom and hallway. €17 a month for that — it's the best investment I've made for my apartment.\"",
+    "rev5_name": "Julie M.",
+    "rev5_role": "Member for 8 months · Brussels",
+    "rev5_pack": "Room Logic Membership",
+    "welcome_msg": "Welcome — discover your first spatial systems ↓",
+    "contact_label": "Write to us",
+    "contact_h2": "A question ?<br><em style=\"font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c1)\">We'll answer.</em>",
+    "contact_sub": "Whether it's to choose the right pack, understand the membership or simply learn more — we're here.",
+    "form_name": "FIRST NAME",
+    "form_email": "EMAIL",
+    "form_subject": "SUBJECT",
+    "form_message": "MESSAGE",
+    "form_s0": "Choose a subject...",
+    "form_s1": "Choose the right pack",
+    "form_s2": "Join the membership",
+    "form_s3": "General question",
+    "form_s4": "Other",
+    "form_reply": "Reply within 24h · hello@roomlogic.com",
+    "form_send": "Send →",
+    "form_ok_title": "Message sent!",
+    "form_ok_sub": "We'll get back to you within 24h."
+  },
+  "es": {
+    "nav_concept": "Concepto",
+    "nav_products": "Productos",
+    "nav_method": "Método",
+    "nav_reviews": "Opiniones",
+    "nav_contact": "Contacto",
+    "nav_cta": "Ver los sistemas",
+    "hero_tag": "Sistemas espaciales funcionales",
+    "hero_t1": "Tu espacio,",
+    "hero_t2": "<em>por fin</em> pensado",
+    "hero_t3": "correctamente.",
+    "hero_desc": "No decoración.<br>Sistemas espaciales listos para aplicar —<br>para transformar cualquier habitación en un espacio claro, optimizado y agradable.",
+    "hero_btn1": "Descubrir los packs",
+    "hero_btn2": "Cómo funciona",
+    "prob_label": "El problema",
+    "prob_h2": "Tus espacios te <em>agotan.</em><br>No es casualidad.",
+    "prob_intro": "Las viviendas se reducen. El teletrabajo invade los salones.<br>Pinterest da miles de imágenes — pero cero soluciones concretas.",
+    "stat1": "de urbanos viven en un espacio pequeño",
+    "stat2": "perdidas/semana buscando objetos",
+    "stat3": "sienten fatiga mental en casa",
+    "stat4": "solución clara y aplicable disponible",
+    "pb1_t": "Mala circulación",
+    "pb1_d": "Los muebles bloquean los pasillos naturales. Cada desplazamiento crea una fricción mental invisible.",
+    "pb2_t": "Zonas mal definidas",
+    "pb2_d": "Dormir donde trabajas. Comer donde descansas. Sin zoning, el cerebro nunca sabe dónde está.",
+    "pb3_t": "Almacenamiento mal pensado",
+    "pb3_d": "Se compran muebles sin sistema. Se acumula sin lógica. El desorden siempre vuelve.",
+    "pb4_t": "Sobrecarga visual",
+    "pb4_d": "Demasiados objetos visibles. Sin jerarquía. La vista no sabe dónde descansar — la fatiga llega.",
+    "concept_tag": "Posicionamiento",
+    "concept_quote": "No vendemos decoración.<br>Vendemos <u>decisiones espaciales</u> ya resueltas.",
+    "vs1x": "Inspiración Pinterest",
+    "vs1c": "Sistema aplicable",
+    "vs2x": "Agencia de arquitectura",
+    "vs2c": "Pack listo para usar",
+    "vs3x": "Coaching de interiores",
+    "vs3c": "Lógica espacial clara",
+    "vs4x": "Decoración genérica",
+    "vs4c": "Soluciones por problema real",
+    "prod_label": "Room Systems",
+    "prod_intro": "Cada pack es un sistema espacial completo — diagnóstico, layout, soluciones, reglas.",
+    "p1_desc": "Estudio ultra-compacto: zoning completo, circulación optimizada, selección de mobiliario esencial.",
+    "p2_desc": "Dormitorio híbrido: separación mental y espacial entre descanso y trabajo. 3 configuraciones.",
+    "p3_desc": "Alquiler sin obras: soluciones 100% reversibles, sin tocar paredes ni suelos.",
+    "p4_desc": "Paredes, altura y rincones: cada centímetro cuadrado aprovechado con lógica de almacenamiento.",
+    "p5_desc": "Salón &lt;25m²: flujo de circulación, creación de zonas, asientos y luz optimizados.",
+    "p6_desc": "Oficina eficaz en 4m²: circulación, concentración, equipamiento mínimo eficiente.",
+    "badge_best": "Más vendido",
+    "badge_rec": "⭑ Recomendado",
+    "badge_vol": "Alto volumen",
+    "badge_ups": "Upsell fácil",
+    "badge_val": "Alto valor percibido",
+    "badge_tel": "Teletrabajadores",
+    "mem_eye": "El corazón del negocio",
+    "mem_desc": "Acceso ilimitado a toda la biblioteca de sistemas espaciales. Dos nuevos packs cada mes. Mini room fixes exclusivos. Archivos completos.",
+    "mf1": "Todos los packs",
+    "mf2": "2 sistemas/mes",
+    "mf3": "Mini room fixes",
+    "mf4": "Archivos",
+    "mf5": "Nuevas colecciones",
+    "mem_sub": "/mes · o 147€/año (−28%)",
+    "mem_cta": "Unirse al membership",
+    "avap_label": "Antes / Después",
+    "avap_h2": "En lo que puede convertirse<br><em style='font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c2)'>tu espacio.</em>",
+    "avap_desc": "Cada sistema Room Logic transforma un espacio caótico en un entorno legible. Zoning claro, circulación fluida, almacenamiento lógico — todo cabe en un plano.",
+    "avap_l1t": "Zoning funcional",
+    "avap_l1d": "Cada zona tiene un rol único y claro",
+    "avap_l2t": "Circulación optimizada",
+    "avap_l2d": "Los flujos de movimiento naturales respetados",
+    "avap_l3t": "Almacenamiento lógico",
+    "avap_l3d": "Almacenamiento vertical, acceso jerarquizado",
+    "how_label": "Método",
+    "how_h2": "Cómo funciona un sistema Room Logic",
+    "s1_t": "Diagnóstico espacial",
+    "s1_d": "Identificación de errores invisibles, causas del caos y lo que no funciona.",
+    "s2_t": "Layout optimizado",
+    "s2_d": "Plan de circulación, zoning y disposición lógica adaptados a tu espacio real.",
+    "s3_t": "Soluciones concretas",
+    "s3_d": "Mobiliario adaptado, almacenamiento y organización — cada recomendación justificada.",
+    "s4_t": "Reglas espaciales",
+    "s4_d": "5 principios simples, errores a evitar, jerarquía de zonas — aplicables de inmediato.",
+    "s5_t": "Coherencia visual",
+    "s5_d": "Paleta, ambiente e identidad funcional — un espacio que se lee y se vive sin fricción.",
+    "cta_tag": "Empezar ahora",
+    "cta_h2": "Transforma tu espacio<br><em>esta semana.</em>",
+    "cta_sub": "Elige tu primer sistema. Aplícalo en pocas horas.<br>Vive en un espacio que realmente funciona.",
+    "cta_btn1": "Ver todos los packs",
+    "cta_btn2": "Unirse al membership · 17€/mes",
+    "footer_copy": "© 2025 Room Logic · Sistemas espaciales funcionales",
+    "rev_label": "Opiniones de clientes",
+    "rev_h2": "Transformaron<br><em style='font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c1)'>su espacio.</em>",
+    "rev_count": "127 opiniones verificadas",
+    "rev1_q": "\"Mi estudio de 22m² era inhabitable. Aplicando el sistema Room Logic, liberé un 30% de espacio que ni siquiera sabía que tenía. Por fin respiro en casa.\"",
+    "rev1_name": "Sophie L.",
+    "rev1_role": "Estudio 22m² · París, Francia",
+    "rev1_pack": "20m² Survival System",
+    "rev2_q": "\"El pack Bedroom + Workspace cambió mi relación con el teletrabajo. Sentía que vivía y dormía en la oficina. Ahora las zonas son claras, mi cerebro sabe dónde está.\"",
+    "rev2_name": "Marc K.",
+    "rev2_role": "Apto 38m² · Lyon, Francia",
+    "rev2_pack": "Bedroom + Workspace System",
+    "rev3_q": "\"En alquiler, pensaba que no podía hacer nada. El sistema Tiny Rental me mostró cómo transformar un piso sin tocarlo. Resultado sorprendente en un fin de semana.\"",
+    "rev3_name": "Ambre B.",
+    "rev3_role": "Alquiler 31m² · Burdeos",
+    "rev3_pack": "Tiny Rental Reset",
+    "rev4_q": "\"Llevaba meses buscando una solución. Pinterest solo daba imágenes bonitas sin lógica. Room Logic me dio un sistema que pude aplicar esa misma noche.\"",
+    "rev4_name": "Thomas R.",
+    "rev4_role": "Estudio 28m² · Montreal",
+    "rev4_pack": "Vertical Storage Logic",
+    "rev5_q": "\"Al principio dudé en pagar cada mes. Luego me di cuenta: cada nuevo sistema me ahorra horas de búsqueda y cientos de euros en muebles mal comprados. En 8 meses, rehice el salón, el dormitorio y la entrada. 17€ al mes por eso — es la mejor inversión que he hecho para mi piso.\"",
+    "rev5_name": "Julie M.",
+    "rev5_role": "Miembro desde 8 meses · Bruselas",
+    "rev5_pack": "Room Logic Membership",
+    "welcome_msg": "Bienvenido — descubre tus primeros sistemas espaciales ↓",
+    "contact_label": "Escríbenos",
+    "contact_h2": "¿Una pregunta ?<br><em style=\"font-family:var(--serif);font-weight:400;font-style:italic;color:var(--c1)\">Te respondemos.</em>",
+    "contact_sub": "Ya sea para elegir el pack adecuado, entender el membership o simplemente saber más — estamos aquí.",
+    "form_name": "NOMBRE",
+    "form_email": "EMAIL",
+    "form_subject": "ASUNTO",
+    "form_message": "MENSAJE",
+    "form_s0": "Elige un asunto...",
+    "form_s1": "Elegir el pack adecuado",
+    "form_s2": "Unirse al membership",
+    "form_s3": "Pregunta general",
+    "form_s4": "Otro",
+    "form_reply": "Respuesta en 24h · hello@roomlogic.com",
+    "form_send": "Enviar →",
+    "form_ok_title": "¡Mensaje enviado!",
+    "form_ok_sub": "Te responderemos en 24h."
+  }
+};
+
+let currentLang = 'fr';
+
+function detectLang() {
+  const nav = (navigator.language || navigator.userLanguage || 'fr').toLowerCase().slice(0,2);
+  return ['fr','en','es'].includes(nav) ? nav : 'en';
+}
+
+function applyLang(lang) {
+  const t = TRANSLATIONS[lang];
+  if (!t) return;
+  currentLang = lang;
+  document.documentElement.lang = lang;
+
+  // Translate all tagged elements
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (t[key] !== undefined) el.innerHTML = t[key];
+  });
+
+  // Untgged elements that need translation
+  const heroDesc = document.querySelector('.hero-desc');
+  if (heroDesc && t.hero_desc) heroDesc.innerHTML = t.hero_desc;
+
+  const probIntro = document.querySelector('#problem .problem-left > p');
+  if (probIntro && t.prob_intro) probIntro.innerHTML = t.prob_intro;
+
+  const memDesc = document.querySelector('.mem-left > p');
+  if (memDesc && t.mem_desc) memDesc.innerHTML = t.mem_desc;
+
+  const howH2 = document.querySelector('#how h2');
+  if (howH2 && t.how_h2) howH2.innerHTML = t.how_h2;
+
+  const ctaH2 = document.querySelector('#cta h2');
+  if (ctaH2 && t.cta_h2) ctaH2.innerHTML = t.cta_h2;
+
+  const ctaSub = document.querySelector('.cta-sub');
+  if (ctaSub && t.cta_sub) ctaSub.innerHTML = t.cta_sub;
+
+  // Page title
+  const titles = { fr: 'Room Logic — Systèmes Spatiaux', en: 'Room Logic — Spatial Systems', es: 'Room Logic — Sistemas Espaciales' };
+  document.title = titles[lang] || titles.en;
+
+  // Update active lang button
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.trim() === lang.toUpperCase());
+  });
+}
+
+function setLang(lang) {
+  try { localStorage.setItem('rl_lang', lang); } catch(e) {}
+  applyLang(lang);
+}
+
+// Init on load
+document.addEventListener('DOMContentLoaded', () => {
+  let saved = null;
+  try { saved = localStorage.getItem('rl_lang'); } catch(e) {}
+  // Default to 'fr' if nothing saved and browser lang not supported
+  applyLang(saved || detectLang());
+});
+
+
+// ── Welcome banner
+window.addEventListener('load', () => {
+  const banner = document.getElementById('welcome-banner');
+  if (banner) {
+    setTimeout(() => {
+      banner.style.opacity = '1';
+      banner.style.pointerEvents = 'all';
+    }, 1600);
+    setTimeout(() => {
+      banner.style.opacity = '0';
+      banner.style.pointerEvents = 'none';
+    }, 7000);
+  }
+});
+
+// ── Contact form
+function handleForm(e) {
+  e.preventDefault();
+  const btn = document.getElementById('f-btn');
+  btn.style.opacity = '0.6';
+  btn.disabled = true;
+  setTimeout(() => {
+    document.querySelector('form').style.display = 'none';
+    document.getElementById('form-success').style.display = 'block';
+  }, 800);
+}
+</script>
+</body>
+</html>
